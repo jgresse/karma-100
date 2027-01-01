@@ -166,7 +166,8 @@ nav button[aria-current='page'] { color: #ff8a57; }
 .reached { justify-content: center; background: var(--text); color: var(--bg); font-size: 15px; font-weight: 700; }
 .badge-link { flex-direction: row; align-items: center; justify-content: space-between; text-align: left; }
 
-.badge-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 12px 4px 6px; border: 1px solid var(--accent); border-radius: 20px; font-weight: 700; vertical-align: middle; }
+.day-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.badge-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 3px 10px 3px 5px; border: 1px solid var(--accent); border-radius: 18px; font-size: 13px; font-weight: 700; }
 .shared-badge { width: 100%; max-width: 480px; max-height: 100dvh; margin: auto; padding: calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 24px); border: 0; background: var(--bg); color: var(--text); }
 .shared-badge[open] { display: flex; flex-direction: column; align-items: center; gap: 14px; height: 100dvh; }
 .shared-badge svg { margin: auto 0; }

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { must, supabase } from '../cloud/client'
 import type { Cloud } from '../cloud/useCloud'
-import { SECTIONS, sharedText, type Badge } from '../domain/badges'
+import { SECTIONS, type Badge } from '../domain/badges'
 import { dayNumber } from '../domain/challenge'
 import { formatDay, type DateKey } from '../domain/dates'
 
@@ -110,7 +109,7 @@ interface UnlockedProps {
   badge: Badge
   startDate: DateKey
   today: DateKey
-  /** Groupe où annoncer le badge, s'il y en a un. */
+  /** Groupe qui voit le badge, s'il y en a un. */
   groupId: string | null | undefined
   cloud: Cloud
   onClose: () => void
@@ -119,30 +118,20 @@ interface UnlockedProps {
 
 export function Unlocked({ badge, startDate, today, groupId, cloud, onClose, onAll }: UnlockedProps) {
   const [shared, setShared] = useState('')
-  const [busy, setBusy] = useState(false)
   const group = cloud.userId ? (cloud.groups.find((g) => g.id === groupId) ?? cloud.groups[0]) : undefined
   const date = badge.earnedOn ?? today
 
   const share = async () => {
-    setBusy(true)
+    const text = `🏅 Badge ${badge.name} débloqué sur Karma 100 !`
     try {
-      if (group) {
-        // L'annonce est un commentaire sur sa propre journée, visible par le groupe.
-        const row = { group_id: group.id, target_id: cloud.userId, date: today, author_id: cloud.userId, body: sharedText(badge.name) }
-        await must(supabase!.from('comments').insert(row))
-        setShared(`Partagé à ${group.name} ✓`)
-      } else {
-        const text = `🏅 Badge ${badge.name} débloqué sur Karma 100 !`
-        if (navigator.share) await navigator.share({ text })
-        else {
-          await navigator.clipboard.writeText(text)
-          setShared('Copié ✓')
-        }
+      if (navigator.share) await navigator.share({ text })
+      else {
+        await navigator.clipboard.writeText(text)
+        setShared('Copié ✓')
       }
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) alert('Impossible pour le moment. Vérifie ta connexion.')
+    } catch {
+      // Partage annulé.
     }
-    setBusy(false)
   }
 
   return (
@@ -155,7 +144,11 @@ export function Unlocked({ badge, startDate, today, groupId, cloud, onClose, onA
       <h1>{badge.name.toUpperCase()}</h1>
       <p className="soft">{badge.story}</p>
       <div className="muted small">Jour {dayNumber(startDate, date)} · {formatDay(date)}</div>
-      <button className="share" disabled={busy || shared !== ''} onClick={share}>{shared || (group ? 'Partager au groupe' : 'Partager')}</button>
+      {group ? (
+        <p className="success">Visible par {group.name} sur la page Groupe ✓</p>
+      ) : (
+        <button className="share" onClick={share}>{shared || 'Partager'}</button>
+      )}
       <button className="link" onClick={onAll}>Voir tous mes badges</button>
     </div>
   )

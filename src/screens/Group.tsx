@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { must, supabase } from '../cloud/client'
-import { memberDays, useBoard, type Board, type Member } from '../cloud/group'
+import { memberBadges, memberDays, useBoard, type Board, type Member } from '../cloud/group'
 import type { Cloud, Group as GroupInfo } from '../cloud/useCloud'
 import { sharedBadge, type Badge } from '../domain/badges'
 import { modeOf, MODES, type Day } from '../domain/challenge'
@@ -181,19 +181,6 @@ function GroupBoard({ cloud, group, today, badges }: { cloud: Cloud; group: Grou
   )
 }
 
-/** Le texte d'un commentaire, ou le petit badge cliquable quand c'est une annonce. */
-function CommentBody({ body, badges, onBadge }: { body: string; badges: Badge[]; onBadge: (b: Badge) => void }) {
-  const badge = sharedBadge(body, badges)
-  if (!badge) return body
-  return (
-    <button className="badge-chip" onClick={() => onBadge(badge)}>
-      {/* Dessiné « obtenu » : c'est la personne qui l'annonce qui l'a. */}
-      <Medal badge={{ ...badge, earnedOn: badge.earnedOn ?? '' }} size={30} />
-      Badge {badge.name}
-    </button>
-  )
-}
-
 function Icon({ path }: { path: string }) {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -217,9 +204,11 @@ interface CardProps {
 function MemberCard({ badges, member, board, group, date, today, me, act, canRemove }: CardProps) {
   const [draft, setDraft] = useState('')
   const [editing, setEditing] = useState<{ id: string; body: string } | null>(null)
-  const [viewing, setViewing] = useState<{ badge: Badge; authorId: string } | null>(null)
+  const [viewing, setViewing] = useState<Badge | null>(null)
   const day = dayOf(member, date, today)
   const log = member.days[date]
+  // Pour moi, mes données locales font foi : elles sont en avance sur le serveur.
+  const unlocked = member.id === me ? badges.filter((b) => b.earnedOn === date) : memberBadges(member, board, date, today)
   const mine = (row: { target_id: string; date: DateKey }) => row.target_id === member.id && row.date === date
   const key = { group_id: group.id, target_id: member.id, date, author_id: me }
   const nameOf = (id: string) => (id === me ? 'Toi' : (board.members.find((m) => m.id === id)?.name ?? '?'))
@@ -265,7 +254,7 @@ function MemberCard({ badges, member, board, group, date, today, me, act, canRem
       {log && log.series.length > 0 && (
         <>
           <p className="series-line">
-            {log.series.map((s) => s.reps).join('/')} -{modeOf(log)}
+            {log.series.map((s) => s.reps).join('/')}
           </p>
           <span className="mode-tag">
             <span aria-hidden="true">{MODES[modeOf(log)].emoji} </span>{MODES[modeOf(log)].label}
@@ -284,7 +273,19 @@ function MemberCard({ badges, member, board, group, date, today, me, act, canRem
         </>
       )}
 
-      {board.comments.filter(mine).map((c) =>
+      {unlocked.length > 0 && (
+        <div className="day-badges" aria-label={`Badges débloqués par ${member.name}`} role="group">
+          {unlocked.map((b) => (
+            <button key={b.id} className="badge-chip" onClick={() => setViewing(badges.find((x) => x.id === b.id)!)}>
+              <Medal badge={b} size={26} />
+              {b.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Les anciennes annonces de badge sont remplacées par la rangée ci-dessus. */}
+      {board.comments.filter((c) => mine(c) && !sharedBadge(c.body, badges)).map((c) =>
         editing?.id === c.id ? (
           <form key={c.id} className="comment" onSubmit={saveEdit}>
             <input aria-label="Modifier mon commentaire" autoFocus required maxLength={300} value={editing.body} onChange={(e) => setEditing({ id: c.id, body: e.target.value })} />
@@ -294,7 +295,7 @@ function MemberCard({ badges, member, board, group, date, today, me, act, canRem
         ) : (
           <div key={c.id} className="comment">
             <p className="small">
-              <strong>{nameOf(c.author_id)}</strong> <CommentBody body={c.body} badges={badges} onBadge={(badge) => setViewing({ badge, authorId: c.author_id })} />
+              <strong>{nameOf(c.author_id)}</strong> {c.body}
             </p>
             {c.author_id === me && (
               <>
@@ -310,7 +311,7 @@ function MemberCard({ badges, member, board, group, date, today, me, act, canRem
         ),
       )}
       {viewing && (
-        <SharedBadge badge={viewing.badge} owner={viewing.authorId === me ? null : nameOf(viewing.authorId)} date={date} onClose={() => setViewing(null)} />
+        <SharedBadge badge={viewing} owner={member.id === me ? null : member.name} date={date} onClose={() => setViewing(null)} />
       )}
       {day && (
         <form className="inline" onSubmit={comment}>

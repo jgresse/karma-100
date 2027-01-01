@@ -90,7 +90,7 @@ export function Today({ challenge, today, hour, update, onCounter, badges, fresh
       <div className="segmented" role="group" aria-label="Comment tu les fais">
         {(['s', 'd'] as const).map((m) => (
           <button key={m} aria-pressed={mode === m} onClick={() => update((d) => setMode(d, day.date, m))}>
-            <span aria-hidden="true">{MODES[m].emoji} </span>{MODES[m].label} -{m}
+            <span aria-hidden="true">{MODES[m].emoji} </span>{MODES[m].label}
           </button>
         ))}
       </div>

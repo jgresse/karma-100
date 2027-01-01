@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { GroupData } from '../domain/badges'
+import { badges, type Badge, type GroupData } from '../domain/badges'
 import { timeline, type Challenge, type Day } from '../domain/challenge'
 import { addDays, type DateKey } from '../domain/dates'
 import { must, supabase } from './client'
@@ -32,6 +32,8 @@ export interface Board {
   members: Member[]
   reactions: Reaction[]
   comments: Comment[]
+  /** Toutes les réactions du groupe depuis le début, pour le badge « Supporter ». */
+  cheers: Pick<Reaction, 'author_id' | 'target_id' | 'date'>[]
 }
 
 /** Les journées d'un membre, selon les mêmes règles que pour soi. */
@@ -39,6 +41,15 @@ export function memberDays(member: Member, today: DateKey): Day[] {
   const { startDate, trackingSince, rules, days } = member
   if (!startDate || !trackingSince || rules.baseGoal === null) return []
   return timeline({ startDate, trackingSince, rules, log: days }, today)
+}
+
+/** Les badges qu'un membre a débloqués ce jour-là, recalculés depuis ses séries. */
+export function memberBadges(member: Member, board: Board, date: DateKey, today: DateKey): Badge[] {
+  const { startDate, trackingSince, rules, days } = member
+  if (!startDate || !trackingSince || rules.baseGoal === null) return []
+  const others = board.members.filter((m) => m.id !== member.id).map((m) => ({ days: memberDays(m, today), log: m.days }))
+  const cheers = board.cheers.filter((r) => r.author_id === member.id && r.target_id !== member.id).map((r) => r.date)
+  return badges({ startDate, trackingSince, rules, log: days }, today, { others, cheers }).filter((b) => b.earnedOn === date)
 }
 
 /** De quoi calculer les badges de groupe. Relu quand `when` change. */
@@ -73,12 +84,13 @@ export function useGroupData(groupId: string | null | undefined, me: string | nu
 
 async function fetchBoard(groupId: string, since: DateKey): Promise<Board> {
   const client = supabase!
-  const [members, reactions, comments] = await Promise.all([
+  const [members, reactions, comments, cheers] = await Promise.all([
     must(client.rpc('group_board', { gid: groupId })),
     must(client.from('reactions').select('target_id,date,author_id,emoji').eq('group_id', groupId).gte('date', since)),
     must(client.from('comments').select('id,target_id,date,author_id,body').eq('group_id', groupId).gte('date', since).order('created_at')),
+    must(client.from('reactions').select('author_id,target_id,date').eq('group_id', groupId).order('date')),
   ])
-  return { members: (members ?? []) as Member[], reactions: reactions as Reaction[], comments: comments as Comment[] }
+  return { members: (members ?? []) as Member[], reactions: reactions as Reaction[], comments: comments as Comment[], cheers: cheers as Board['cheers'] }
 }
 
 /** Le tableau du groupe, rafraîchi toutes les 20 secondes. */
