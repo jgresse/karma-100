@@ -17,7 +17,7 @@ Maquettes : https://claude.ai/artifact/RbsvwN4i9D1m14Ea2epimq
 - [x] **1 bis. Avancé depuis la suite** : compteur au nez, calendrier et graphique, hors ligne, export/import.
 - [x] **2. Comptes et synchronisation** : e-mail et mot de passe, reprise des données locales.
 - [x] **3. Groupes** : plusieurs groupes, invitation, règles par groupe, journées, emojis, commentaires.
-- [ ] **Activer 2 et 3** : créer le projet Supabase ([SUPABASE.md](SUPABASE.md)). Connexion Google ensuite si voulue.
+- [x] **Activer 2 et 3** : projet Supabase configuré ([SUPABASE.md](SUPABASE.md)). Connexion Google et mot de passe oublié plus tard.
 - [ ] **4. Rappel du soir** : notifications web.
 - [ ] **5. Stats, classement et badges** : tels que sur les maquettes.
 
