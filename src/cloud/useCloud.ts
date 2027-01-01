@@ -53,6 +53,8 @@ export function useCloud({ data, current, update }: Store) {
   const [session, setSession] = useState<Session | null>(null)
   const [groups, setGroups] = useState<Group[]>([])
   const [state, setState] = useState<SyncState>('idle')
+  // Le pseudo qui fait foi est celui du profil, pas celui saisi à l'inscription.
+  const [profileName, setProfileName] = useState('')
   const running = useRef<Promise<boolean> | null>(null)
   const again = useRef(false)
   const userId = session?.user.id ?? null
@@ -75,10 +77,9 @@ export function useCloud({ data, current, update }: Store) {
       await must(supabase.from('challenges').update({ group_id: mine[0].id }).eq('user_id', userId).is('group_id', null))
     }
     const remote = (await must(supabase.rpc('my_data'))) as Remote
-    if (!remote.name) {
-      const name = metaName.trim().slice(0, 30) || 'Warrior'
-      await must(supabase.from('profiles').upsert({ id: userId, name }))
-    }
+    const name = remote.name || metaName.trim().slice(0, 30) || 'Warrior'
+    if (!remote.name) await must(supabase.from('profiles').upsert({ id: userId, name }))
+    setProfileName(name)
     const sent = current.current
     const { upload } = reconcile(sent, remote, userId)
     await push(supabase, userId, upload)
@@ -180,6 +181,18 @@ export function useCloud({ data, current, update }: Store) {
     [sync],
   )
 
+  const rename = useCallback(
+    async (name: string) => {
+      if (!supabase || !userId) return
+      const changed = await must(supabase.from('profiles').update({ name }).eq('id', userId).select('id'))
+      if (!changed?.length) throw new Error('not renamed')
+      setProfileName(name)
+      // Une synchro déjà en cours a pu lire l'ancien pseudo : on repasse derrière.
+      await sync()
+    },
+    [userId, sync],
+  )
+
   /** Efface le challenge, sur le serveur aussi quand un compte est connecté. */
   const reset = useCallback(async () => {
     if (supabase && userId) {
@@ -198,10 +211,11 @@ export function useCloud({ data, current, update }: Store) {
     if (!saved && !confirm('Pas de connexion : les dernières saisies seront perdues. Se déconnecter quand même ?')) return
     await supabase.auth.signOut({ scope: 'local' })
     setGroups([])
+    setProfileName('')
     update((d) => ({ version: 1, sound: d.sound, challenge: null }))
   }, [sync, update])
 
-  return { enabled: supabase !== null, userId, name: metaName, groups, state, sync, enterGroup, leaveGroup, deleteGroup, setGroupRules, reset, signOut }
+  return { enabled: supabase !== null, userId, name: profileName || metaName, groups, state, sync, rename, enterGroup, leaveGroup, deleteGroup, setGroupRules, reset, signOut }
 }
 
 export type Cloud = ReturnType<typeof useCloud>

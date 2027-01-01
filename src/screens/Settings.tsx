@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import type { Cloud } from '../cloud/useCloud'
 import type { Challenge, Rules } from '../domain/challenge'
 import { formatDay } from '../domain/dates'
@@ -15,6 +15,35 @@ interface Props {
   challenge: Challenge
   update: (change: (d: AppData) => AppData) => void
   cloud: Cloud
+}
+
+function Pseudo({ cloud }: { cloud: Cloud }) {
+  // null tant qu'on n'a rien tapé : le champ suit alors le pseudo enregistré.
+  const [draft, setDraft] = useState<string | null>(null)
+  const [message, setMessage] = useState('')
+  const name = draft?.trim()
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!name) return
+    try {
+      await cloud.rename(name)
+      setDraft(null)
+      setMessage('Pseudo modifié.')
+    } catch {
+      setMessage('Impossible de changer le pseudo : vérifie ta connexion.')
+    }
+  }
+
+  return (
+    <>
+      <form className="inline" onSubmit={save}>
+        <input aria-label="Pseudo" autoComplete="nickname" required maxLength={30} value={draft ?? cloud.name} onChange={(e) => { setDraft(e.target.value); setMessage('') }} />
+        <button className="light" disabled={!name || name === cloud.name}>Enregistrer</button>
+      </form>
+      <p role="status" className="small">{message}</p>
+    </>
+  )
 }
 
 export function Settings({ data, challenge, update, cloud }: Props) {
@@ -79,8 +108,9 @@ export function Settings({ data, challenge, update, cloud }: Props) {
       {cloud.userId && (
         <>
           <h2 className="label">Compte</h2>
+          <Pseudo cloud={cloud} />
           <p className="muted small">
-            {cloud.name || 'Connecté'} · {cloud.state === 'syncing' ? 'synchronisation…' : cloud.state === 'error' ? 'en attente de connexion' : 'synchronisé'}
+            {cloud.state === 'syncing' ? 'Synchronisation…' : cloud.state === 'error' ? 'En attente de connexion' : 'Synchronisé'}
           </p>
           <button className="outline" onClick={() => void cloud.signOut()}>Se déconnecter</button>
         </>
