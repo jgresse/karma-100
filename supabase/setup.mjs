@@ -41,6 +41,8 @@ if (before.applied) {
 // Les migrations suivantes sont rejouables : on les applique à chaque fois.
 await sql('Suppression de groupe', read('./migrations/20270101000001_delete_group.sql'))
 console.log('Base : suppression de groupe autorisée à son créateur.')
+await sql('Modification des commentaires', read('./migrations/20270101000002_edit_comment.sql'))
+console.log('Base : modification de commentaire autorisée à son auteur.')
 
 const [check] = await sql(
   'Vérification',

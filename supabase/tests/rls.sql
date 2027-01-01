@@ -37,6 +37,14 @@ select refused('update groups set penalty = 0', 'seul le créateur change les r�
 insert into reactions values (:'gid', :'ana', '2027-01-01', :'bob', '💪');
 insert into comments (group_id, target_id, date, author_id, body) values (:'gid', :'ana', '2027-01-01', :'bob', 'Bien joué');
 select refused(format('insert into comments (group_id, target_id, date, author_id, body) values (%L, %L, ''2027-01-01'', %L, ''faux'')', :'gid', :'bob', :'ana'), 'pas de commentaire au nom d''un autre');
+update comments set body = 'Très bien joué';
+select expect((select body from comments) = 'Très bien joué', 'l''auteur modifie son commentaire');
+select refused('update comments set date = ''2027-01-02''', 'seul le texte est modifiable');
+set request.jwt.claim.sub = :'ana';
+update comments set body = 'piraté';
+delete from comments;
+select expect((select body from comments) = 'Très bien joué', 'personne d''autre ne modifie ni ne supprime le commentaire');
+set request.jwt.claim.sub = :'bob';
 select refused(format('select days_of(%L)', :'ana'), 'la fonction interne n''est pas appelable');
 
 set request.jwt.claim.sub = :'eve';
