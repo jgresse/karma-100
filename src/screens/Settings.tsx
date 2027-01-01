@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { Cloud } from '../cloud/useCloud'
 import type { Challenge, Rules } from '../domain/challenge'
 import { formatDay } from '../domain/dates'
 import { parseData, type AppData } from '../store'
@@ -13,14 +14,28 @@ interface Props {
   data: AppData
   challenge: Challenge
   update: (change: (d: AppData) => AppData) => void
+  cloud: Cloud
 }
 
-export function Settings({ data, challenge, update }: Props) {
+export function Settings({ data, challenge, update, cloud }: Props) {
   const [message, setMessage] = useState('')
   const { rules } = challenge
 
-  const setRule = (key: keyof Rules, value: number) =>
-    update((d) => (d.challenge ? { ...d, challenge: { ...d.challenge, rules: { ...d.challenge.rules, [key]: value } } } : d))
+  // Dans un groupe, les règles sont celles du groupe : seul son créateur les change.
+  const group = cloud.groups.find((g) => g.id === challenge.groupId)
+  const locked = Boolean(challenge.groupId) && (!group || group.owner_id !== cloud.userId)
+
+  const setRule = (key: keyof Rules, value: number) => {
+    if (group) {
+      cloud.setGroupRules(group.id, { ...rules, [key]: value }).catch(() => setMessage('Impossible de changer la règle : vérifie ta connexion.'))
+    } else {
+      update((d) =>
+        d.challenge
+          ? { ...d, challenge: { ...d.challenge, rules: { ...d.challenge.rules, [key]: value } }, challengeDirty: true }
+          : d,
+      )
+    }
+  }
 
   const exportData = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
@@ -35,7 +50,8 @@ export function Settings({ data, challenge, update }: Props) {
     const next = parseData(await file.text())
     if (!next?.challenge) return setMessage("Ce fichier n'est pas une sauvegarde Karma 100.")
     if (!confirm('Remplacer tes données actuelles par cette sauvegarde ?')) return
-    update(() => next)
+    // La sauvegarde reste rattachée au compte actuel.
+    update((d) => ({ ...next, owner: d.owner, removed: [], dirtyModes: [], challengeDirty: true }))
     setMessage('Sauvegarde restaurée.')
   }
 
@@ -44,23 +60,36 @@ export function Settings({ data, challenge, update }: Props) {
       <h1>RÉGLAGES</h1>
       <p className="muted small">Jour 1 : {formatDay(challenge.startDate)}</p>
 
-      <h2 className="label">Règles</h2>
+      <h2 className="label">{group ? `Règles du groupe ${group.name}` : 'Règles'}</h2>
       <section className="card">
         {FIELDS.map((f) => (
           <div key={f.key} className="stepper">
             <span>{f.label}</span>
-            <button aria-label={`Diminuer : ${f.label}`} disabled={rules[f.key] <= f.min} onClick={() => setRule(f.key, Math.max(f.min, rules[f.key] - f.step))}>−</button>
+            <button aria-label={`Diminuer : ${f.label}`} disabled={locked || rules[f.key] <= f.min} onClick={() => setRule(f.key, Math.max(f.min, rules[f.key] - f.step))}>−</button>
             <b>{rules[f.key]}</b>
-            <button aria-label={`Augmenter : ${f.label}`} disabled={rules[f.key] >= f.max} onClick={() => setRule(f.key, Math.min(f.max, rules[f.key] + f.step))}>+</button>
+            <button aria-label={`Augmenter : ${f.label}`} disabled={locked || rules[f.key] >= f.max} onClick={() => setRule(f.key, Math.min(f.max, rules[f.key] + f.step))}>+</button>
           </div>
         ))}
         <p className="muted small">
           3 jours loupés de suite : {rules.baseGoal + 3 * rules.penalty} pompes à la reprise. Un changement recalcule aussi les jours passés.
+          {locked && ' Seul le créateur du groupe peut les changer.'}
         </p>
       </section>
 
+      {cloud.userId && (
+        <>
+          <h2 className="label">Compte</h2>
+          <p className="muted small">
+            {cloud.name || 'Connecté'} · {cloud.state === 'syncing' ? 'synchronisation…' : cloud.state === 'error' ? 'en attente de connexion' : 'synchronisé'}
+          </p>
+          <button className="outline" onClick={() => void cloud.signOut()}>Se déconnecter</button>
+        </>
+      )}
+
       <h2 className="label">Sauvegarde</h2>
-      <p className="muted small">Pour l'instant, tes pompes restent uniquement sur ce téléphone.</p>
+      <p className="muted small">
+        {cloud.userId ? 'Tes pompes sont aussi enregistrées sur ton compte.' : 'Tes pompes restent uniquement sur ce téléphone.'}
+      </p>
       <div className="two">
         <button className="outline" onClick={exportData}>Exporter</button>
         <label className="outline">
@@ -81,7 +110,10 @@ export function Settings({ data, challenge, update }: Props) {
 
       <button
         className="text danger"
-        onClick={() => confirm('Effacer toutes tes pompes et recommencer ?') && update((d) => ({ ...d, challenge: null }))}
+        onClick={() =>
+          confirm('Effacer toutes tes pompes et recommencer ?') &&
+          cloud.reset().catch(() => setMessage('Impossible d’effacer : vérifie ta connexion.'))
+        }
       >
         Effacer et recommencer
       </button>

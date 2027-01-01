@@ -30,6 +30,8 @@ export interface Challenge {
   trackingSince: DateKey
   rules: Rules
   log: Record<DateKey, DayLog>
+  /** Groupe dont les règles s'appliquent, avec un compte. */
+  groupId?: string | null
 }
 
 export const DEFAULT_RULES: Rules = { baseGoal: 100, days: 90, penalty: 10 }

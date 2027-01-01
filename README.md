@@ -20,5 +20,5 @@ Réglage du dépôt : Settings > Pages > Source : « GitHub Actions ».
 - iPhone (Safari) : Partager > « Sur l'écran d'accueil ».
 - Android (Chrome) : menu > « Installer l'application ».
 
-Dans cette V1, les données restent sur le téléphone.
+Sans compte, les données restent sur le téléphone. Comptes et groupes : voir [SUPABASE.md](SUPABASE.md).
 Installer l'appli avant de commencer à saisir, et exporter une sauvegarde de temps en temps (Réglages).

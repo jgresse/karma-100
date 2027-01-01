@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { backfillDate, modeOf, recap, timeline, type Challenge } from '../domain/challenge'
 import { formatDay, type DateKey } from '../domain/dates'
-import { addSeries, editDay, type AppData } from '../store'
+import { addSeries, setMode, undoLast, type AppData } from '../store'
 
 interface Props {
   challenge: Challenge
@@ -41,8 +41,8 @@ export function Today({ challenge, today, hour, update, onCounter }: Props) {
   const mode = modeOf(log)
 
   const add = (reps: number) => update((d) => addSeries(d, day.date, reps))
-  const undo = () => update((d) => editDay(d, day.date, (l) => ({ ...l, series: l.series.slice(0, -1) })))
-  const toggleMode = () => update((d) => editDay(d, day.date, (l) => ({ ...l, mode: mode === 's' ? 'd' : 's' })))
+  const undo = () => update((d) => undoLast(d, day.date))
+  const toggleMode = () => update((d) => setMode(d, day.date, mode === 's' ? 'd' : 's'))
 
   return (
     <div className="screen">

@@ -2,7 +2,14 @@ import { useState } from 'react'
 import { DEFAULT_RULES, type Challenge } from '../domain/challenge'
 import { addDays, type DateKey } from '../domain/dates'
 
-export function Welcome({ today, onStart }: { today: DateKey; onStart: (c: Challenge) => void }) {
+interface Props {
+  today: DateKey
+  account: 'off' | 'signed-out' | 'loading' | 'signed-in'
+  onSignIn: () => void
+  onStart: (c: Challenge) => void
+}
+
+export function Welcome({ today, account, onSignIn, onStart }: Props) {
   const [past, setPast] = useState(false)
   const [date, setDate] = useState(() => addDays(today, -1))
   const earliest = addDays(today, 1 - DEFAULT_RULES.days)
@@ -36,6 +43,7 @@ export function Welcome({ today, onStart }: { today: DateKey; onStart: (c: Chall
       )}
 
       <div className="spacer" />
+      {account === 'loading' && <p role="status" className="muted center">Récupération de ton compte…</p>}
       <button
         className="primary"
         disabled={!valid}
@@ -43,6 +51,9 @@ export function Welcome({ today, onStart }: { today: DateKey; onStart: (c: Chall
       >
         Let's go
       </button>
+      {account === 'signed-out' && (
+        <button className="text" onClick={onSignIn}>J'ai déjà un compte</button>
+      )}
       <a className="link" href="https://www.youtube.com/watch?v=mECzqUIDWfU" target="_blank" rel="noreferrer">
         Voir le bon mouvement (tuto)
       </a>

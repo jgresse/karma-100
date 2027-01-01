@@ -1,5 +1,5 @@
 // Stockage local de la V1. La synchronisation (comptes, groupes) remplacera ce module.
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { Challenge, DayLog } from './domain/challenge'
 import type { DateKey } from './domain/dates'
 
@@ -7,10 +7,18 @@ export interface AppData {
   version: 1
   challenge: Challenge | null
   sound: boolean
+  /** Compte auquel ces données sont rattachées, après une première synchronisation. */
+  owner?: string
+  /** Séries annulées, à signaler au serveur. */
+  removed?: string[]
+  /** Jours dont le choix -s / -d reste à envoyer. */
+  dirtyModes?: DateKey[]
+  /** Challenge modifié ici et pas encore envoyé. */
+  challengeDirty?: boolean
 }
 
 const KEY = 'karma-100'
-const EMPTY: AppData = { version: 1, challenge: null, sound: true }
+export const EMPTY: AppData = { version: 1, challenge: null, sound: true }
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -29,6 +37,8 @@ export function parseData(raw: string): AppData | null {
   try {
     const d: unknown = JSON.parse(raw)
     if (!isObject(d) || d.version !== 1 || typeof d.sound !== 'boolean') return null
+    if (d.owner !== undefined && typeof d.owner !== 'string') return null
+    if ([d.removed, d.dirtyModes].some((v) => v !== undefined && !Array.isArray(v))) return null
     const c = d.challenge
     if (c !== null) {
       if (!isObject(c) || !isObject(c.rules) || !isObject(c.log)) return null
@@ -54,21 +64,23 @@ function load(): AppData {
 export function useAppData() {
   const [data, setData] = useState<AppData>(load)
   const [saveFailed, setSaveFailed] = useState(false)
+  // Toujours à jour, y compris entre deux rendus : la synchronisation en dépend.
+  const current = useRef(data)
 
   const update = useCallback((change: (d: AppData) => AppData) => {
-    setData((current) => {
-      const next = change(current)
-      try {
-        localStorage.setItem(KEY, JSON.stringify(next))
-        setSaveFailed(false)
-      } catch {
-        setSaveFailed(true)
-      }
-      return next
-    })
+    const next = change(current.current)
+    if (next === current.current) return
+    current.current = next
+    setData(next)
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next))
+      setSaveFailed(false)
+    } catch {
+      setSaveFailed(true)
+    }
   }, [])
 
-  return { data, update, saveFailed }
+  return { data, current, update, saveFailed }
 }
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
@@ -85,4 +97,16 @@ export function addSeries(data: AppData, date: DateKey, reps: number): AppData {
     ...log,
     series: [...log.series, { id: newId(), reps, at: new Date().toISOString() }],
   }))
+}
+
+export function undoLast(data: AppData, date: DateKey): AppData {
+  const last = data.challenge?.log[date]?.series.at(-1)
+  if (!last) return data
+  const next = editDay(data, date, (log) => ({ ...log, series: log.series.slice(0, -1) }))
+  return { ...next, removed: [...(data.removed ?? []), last.id] }
+}
+
+export function setMode(data: AppData, date: DateKey, mode: 's' | 'd'): AppData {
+  const next = editDay(data, date, (log) => ({ ...log, mode }))
+  return { ...next, dirtyModes: [...new Set([...(data.dirtyModes ?? []), date])] }
 }

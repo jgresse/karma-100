@@ -15,19 +15,20 @@ Maquettes : https://claude.ai/artifact/RbsvwN4i9D1m14Ea2epimq
 ## Étapes
 - [x] **1. Utilisable seul** : Jour 1, saisie des séries, objectif et pénalités, message du jour.
 - [x] **1 bis. Avancé depuis la suite** : compteur au nez, calendrier et graphique, hors ligne, export/import.
-- [ ] **2. Comptes et synchronisation** : Supabase, connexion Google, reprise des données locales.
-- [ ] **3. Groupes** : plusieurs groupes, invitation, règles par groupe, fil, emojis, commentaires.
+- [x] **2. Comptes et synchronisation** : e-mail et mot de passe, reprise des données locales.
+- [x] **3. Groupes** : plusieurs groupes, invitation, règles par groupe, journées, emojis, commentaires.
+- [ ] **Activer 2 et 3** : créer le projet Supabase ([SUPABASE.md](SUPABASE.md)). Connexion Google ensuite si voulue.
 - [ ] **4. Rappel du soir** : notifications web.
 - [ ] **5. Stats, classement et badges** : tels que sur les maquettes.
 
 ## À vérifier sur de vrais téléphones
 - Compteur : le toucher au nez, le bip, l'écran qui reste allumé.
 - Ajout à l'écran d'accueil sur iPhone, puis réouverture hors ligne.
-- Dès l'étape 2 : la connexion Google depuis l'appli installée.
+- La création de compte et la synchronisation entre deux téléphones.
 
 ## Choix techniques
 - React, TypeScript, Vite, `vite-plugin-pwa`.
 - Règles dans `src/domain/` (fonctions pures, testées).
-- V1 : données dans le stockage local (`src/store.ts`), à synchroniser à l'étape 2.
+- Données d'abord sur le téléphone (`src/store.ts`), synchronisées avec le compte (`src/cloud/`).
 - Supabase : isolation des groupes par Row Level Security.
 - Hébergement : GitHub Pages (dépôt public), déployé par GitHub Actions.
