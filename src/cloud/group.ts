@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { Challenge } from '../domain/challenge'
+import { timeline, type Challenge, type Day } from '../domain/challenge'
 import { addDays, type DateKey } from '../domain/dates'
 import { must, supabase } from './client'
 
@@ -31,6 +31,33 @@ export interface Board {
   members: Member[]
   reactions: Reaction[]
   comments: Comment[]
+}
+
+/** Les journées d'un membre, selon les mêmes règles que pour soi. */
+export function memberDays(member: Member, today: DateKey): Day[] {
+  const { startDate, trackingSince, rules, days } = member
+  if (!startDate || !trackingSince || rules.baseGoal === null) return []
+  return timeline({ startDate, trackingSince, rules, log: days }, today)
+}
+
+/** Les journées des autres membres, pour le badge collectif. Relues quand `when` change. */
+export function useOthers(groupId: string | null | undefined, me: string | null, today: DateKey, when: string): Day[][] {
+  const [board, setBoard] = useState<{ groupId: string; members: Member[] } | null>(null)
+  useEffect(() => {
+    if (!supabase || !groupId || !me) return
+    const load = () => {
+      if (document.visibilityState !== 'visible') return
+      must(supabase!.rpc('group_board', { gid: groupId }))
+        .then((members) => setBoard({ groupId, members: (members ?? []) as Member[] }))
+        .catch(() => {})
+    }
+    load()
+    document.addEventListener('visibilitychange', load)
+    return () => document.removeEventListener('visibilitychange', load)
+  }, [groupId, me, today, when])
+  // Sans groupe, `board` est vide et `groupId` absent : les deux tests sont nécessaires.
+  if (!me || !board || board.groupId !== groupId) return []
+  return board.members.filter((m) => m.id !== me).map((m) => memberDays(m, today))
 }
 
 async function fetchBoard(groupId: string, since: DateKey): Promise<Board> {

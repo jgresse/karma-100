@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
+import { useOthers } from './cloud/group'
 import { useCloud } from './cloud/useCloud'
+import { badges, freshBadges } from './domain/badges'
 import { timeline } from './domain/challenge'
 import { toDateKey } from './domain/dates'
 import { useNow } from './hooks'
 import { AuthForm } from './screens/AuthForm'
+import { Badges, Unlocked } from './screens/Badges'
 import { Counter } from './screens/Counter'
 import { Group, JOIN_KEY } from './screens/Group'
 import { Progress } from './screens/Progress'
@@ -36,6 +39,10 @@ export function App() {
   const [tab, setTab] = useState<Tab>(joinCode ? 'group' : 'today')
   const [counting, setCounting] = useState(false)
   const { challenge } = data
+  const [showBadges, setShowBadges] = useState(false)
+  const [opened, setOpened] = useState<string | null>(null)
+  const groupId = challenge?.groupId ?? cloud.groups[0]?.id
+  const others = useOthers(groupId, cloud.userId, today, tab)
 
   const [signingIn, setSigningIn] = useState(false)
   // Une fois connecté, une future déconnexion doit ramener à l'accueil.
@@ -86,18 +93,54 @@ export function App() {
     )
   }
 
+  const allBadges = badges(challenge, today, others)
+  const seen = data.badges ?? []
+  const openBadge = (id: string) => {
+    update((d) => ({ ...d, badges: [...new Set([...(d.badges ?? []), id])] }))
+    setOpened(id)
+  }
+  const goToBadges = () => {
+    setOpened(null)
+    setTab('progress')
+    setShowBadges(true)
+  }
+
+  const unlocked = allBadges.find((b) => b.id === opened && b.earnedOn)
+  if (unlocked) {
+    return (
+      <Unlocked badge={unlocked} startDate={challenge.startDate} today={today} groupId={groupId} cloud={cloud} onClose={() => setOpened(null)} onAll={goToBadges} />
+    )
+  }
+
   return (
     <>
       <main>
         {saveFailed && <p role="alert" className="alert">Impossible d'enregistrer sur ce téléphone. Libère de l'espace ou quitte la navigation privée.</p>}
-        {tab === 'today' && <Today challenge={challenge} today={today} hour={now.getHours()} update={update} onCounter={() => setCounting(true)} />}
+        {tab === 'today' && (
+          <Today
+            challenge={challenge}
+            today={today}
+            hour={now.getHours()}
+            update={update}
+            onCounter={() => setCounting(true)}
+            badges={allBadges}
+            fresh={freshBadges(allBadges, today, seen)[0]}
+            onBadge={openBadge}
+            onBadges={goToBadges}
+          />
+        )}
         {tab === 'group' && <Group cloud={cloud} today={today} />}
-        {tab === 'progress' && <Progress challenge={challenge} today={today} />}
+        {tab === 'progress' &&
+          (showBadges ? (
+            <Badges all={allBadges} onBack={() => setShowBadges(false)} />
+          ) : (
+            <Progress challenge={challenge} today={today} badges={allBadges} onBadges={() => setShowBadges(true)} />
+          ))}
         {tab === 'settings' && <Settings data={data} challenge={challenge} update={update} cloud={cloud} />}
       </main>
       <nav>
         {TABS.filter((t) => t.id !== 'group' || cloud.enabled).map((t) => (
-          <button key={t.id} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+          <button key={t.id} aria-current={tab === t.id ? 'page' : undefined} onClick={() => { setTab(t.id); setShowBadges(false) }}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path d={t.icon} />
             </svg>

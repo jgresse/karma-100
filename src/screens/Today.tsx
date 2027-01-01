@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { Badge } from '../domain/badges'
 import { backfillDate, modeOf, recap, timeline, type Challenge } from '../domain/challenge'
 import { formatDay, type DateKey } from '../domain/dates'
 import { addSeries, setMode, undoLast, type AppData } from '../store'
@@ -9,9 +10,14 @@ interface Props {
   hour: number
   update: (change: (d: AppData) => AppData) => void
   onCounter: () => void
+  badges: Badge[]
+  /** Badge tout juste débloqué, à proposer. */
+  fresh: Badge | undefined
+  onBadge: (id: string) => void
+  onBadges: () => void
 }
 
-export function Today({ challenge, today, hour, update, onCounter }: Props) {
+export function Today({ challenge, today, hour, update, onCounter, badges, fresh, onBadge, onBadges }: Props) {
   const [yesterdayPicked, setYesterdayPicked] = useState(false)
   const [other, setOther] = useState<string | null>(null)
   const [copied, setCopied] = useState('')
@@ -102,6 +108,21 @@ export function Today({ challenge, today, hour, update, onCounter }: Props) {
           <input type="number" inputMode="numeric" min={1} max={1000} required autoFocus aria-label="Nombre de pompes" placeholder="Pompes" value={other} onChange={(e) => setOther(e.target.value)} />
           <button className="light">Ajouter</button>
         </form>
+      )}
+
+      {isToday && left > 0 && day.missedBefore > 0 && !badges.find((b) => b.id === 'phenix')?.earnedOn && (
+        <button className="teaser" onClick={onBadges}>
+          <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M32 3 58 18v28L32 61 6 46V18z" fill="none" stroke="#ff6a2b" strokeWidth="4" strokeLinejoin="round" />
+          </svg>
+          <span>
+            <strong>Badge Phénix</strong>
+            <span className="muted">Finis tes {day.goal} aujourd'hui</span>
+          </span>
+        </button>
+      )}
+      {fresh && (
+        <button className="reached" onClick={() => onBadge(fresh.id)}>Badge {fresh.name} débloqué : voir</button>
       )}
 
       {isToday && <button className="primary" onClick={onCounter}>COMPTEUR AU NEZ</button>}

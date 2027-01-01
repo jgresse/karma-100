@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { must, supabase } from '../cloud/client'
-import { useBoard, type Board, type Member } from '../cloud/group'
+import { memberDays, useBoard, type Board, type Member } from '../cloud/group'
 import type { Cloud, Group as GroupInfo } from '../cloud/useCloud'
-import { modeOf, timeline, type Day } from '../domain/challenge'
+import { modeOf, type Day } from '../domain/challenge'
 import { addDays, type DateKey } from '../domain/dates'
 import { AuthForm } from './AuthForm'
 
@@ -83,9 +83,7 @@ function Enter({ cloud, onDone }: { cloud: Cloud; onDone: (id: string) => void }
 
 /** La journée d'un membre à une date donnée, selon les mêmes règles que pour soi. */
 function dayOf(member: Member, date: DateKey, today: DateKey): Day | undefined {
-  const { startDate, trackingSince, rules, days } = member
-  if (!startDate || !trackingSince || rules.baseGoal === null) return undefined
-  return timeline({ startDate, trackingSince, rules, log: days }, today).find((d) => d.date === date)
+  return memberDays(member, today).find((d) => d.date === date)
 }
 
 function GroupBoard({ cloud, group, today }: { cloud: Cloud; group: GroupInfo; today: DateKey }) {

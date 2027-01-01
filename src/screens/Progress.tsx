@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { Badge } from '../domain/badges'
 import { records, timeline, type Challenge, type Day } from '../domain/challenge'
 import { addDays, formatDay, type DateKey } from '../domain/dates'
 
@@ -6,7 +7,14 @@ const LABEL = { done: 'réussi', missed: 'raté', pending: 'en cours', untracked
 
 const describe = (d: Day) => `Jour ${d.number}, ${formatDay(d.date)} : ${d.total} / ${d.goal} · ${LABEL[d.status]}`
 
-export function Progress({ challenge, today }: { challenge: Challenge; today: DateKey }) {
+interface Props {
+  challenge: Challenge
+  today: DateKey
+  badges: Badge[]
+  onBadges: () => void
+}
+
+export function Progress({ challenge, today, badges, onBadges }: Props) {
   const days = timeline(challenge, today)
   const stats = records(days, challenge.log)
   const recent = days.slice(-12)
@@ -17,6 +25,10 @@ export function Progress({ challenge, today }: { challenge: Challenge; today: Da
   return (
     <div className="screen">
       <h1>PROGRESSION</h1>
+      <button className="card badge-link" onClick={onBadges}>
+        <strong>Badges</strong>
+        <span className="muted">{badges.filter((b) => b.earnedOn).length} sur {badges.length} ›</span>
+      </button>
       <div className="tiles">
         <div className="card"><b>{stats.streak}</b>jours de suite</div>
         <div className="card"><b>{stats.total}</b>pompes</div>

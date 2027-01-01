@@ -15,6 +15,8 @@ export interface AppData {
   dirtyModes?: DateKey[]
   /** Challenge modifié ici et pas encore envoyé. */
   challengeDirty?: boolean
+  /** Badges débloqués déjà montrés sur ce téléphone. */
+  badges?: string[]
 }
 
 const KEY = 'karma-100'
@@ -38,7 +40,7 @@ export function parseData(raw: string): AppData | null {
     const d: unknown = JSON.parse(raw)
     if (!isObject(d) || d.version !== 1 || typeof d.sound !== 'boolean') return null
     if (d.owner !== undefined && typeof d.owner !== 'string') return null
-    if ([d.removed, d.dirtyModes].some((v) => v !== undefined && !Array.isArray(v))) return null
+    if ([d.removed, d.dirtyModes, d.badges].some((v) => v !== undefined && !Array.isArray(v))) return null
     const c = d.challenge
     if (c !== null) {
       if (!isObject(c) || !isObject(c.rules) || !isObject(c.log)) return null

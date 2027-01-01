@@ -137,3 +137,31 @@ nav button[aria-current='page'] { color: #ff8a57; }
 .avatar { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 2px dashed #8b9097; border-radius: 50%; font-size: 17px; font-weight: 700; }
 .avatar.done { border: 0; background: var(--ok); color: #0b1f10; }
 .who { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.back { align-self: flex-start; text-decoration: none; }
+.badges { gap: 10px; }
+.badge-info { min-height: 52px; display: flex; flex-direction: column; gap: 2px; padding: 8px 14px; border-radius: 14px; background: var(--raised); font-size: 14px; }
+.badge-info span { font-size: 13px; color: #c9ccd1; }
+.badges section { display: flex; flex-direction: column; gap: 8px; }
+.medals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.medals button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; border: 1px solid var(--card); border-radius: 16px; background: var(--card); }
+.medals button[aria-pressed='true'] { border-color: var(--text); }
+.medals strong { font-size: 13px; line-height: 1.15; }
+.medals span { font-size: 11px; }
+.medals span.success { font-weight: 600; }
+
+.unlocked { min-height: 100dvh; align-items: center; text-align: center; padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
+.eyebrow { font-size: 16px; font-weight: 700; color: #ff8a57; }
+.center-box { display: flex; align-items: center; justify-content: center; width: 100%; }
+.unlocked svg { width: min(300px, 40dvh); height: auto; }
+.unlocked h1 { font-size: 56px; }
+.share { align-self: stretch; min-height: 60px; border-radius: 18px; background: var(--text); color: var(--bg); font-size: 17px; font-weight: 700; }
+.pop { animation: pop 0.5s ease-out; }
+@keyframes pop { from { transform: scale(0.6); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
+
+.teaser, .reached { min-height: 52px; padding: 8px 14px; border-radius: 16px; display: flex; align-items: center; gap: 12px; text-align: left; font-size: 14px; }
+.teaser { border: 1px dashed #6b7079; }
+.teaser span { display: flex; flex-direction: column; }
+.reached { justify-content: center; background: var(--text); color: var(--bg); font-size: 15px; font-weight: 700; }
+.badge-link { flex-direction: row; align-items: center; justify-content: space-between; text-align: left; }
