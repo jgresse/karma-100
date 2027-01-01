@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { badges, freshBadges, sharedBadge, sharedText } from './badges'
+import { badges, freshBadges, sharedBadge, sharedText, type GroupData } from './badges'
 import { DEFAULT_RULES, timeline, type Challenge, type DayLog } from './challenge'
 import { addDays, type DateKey } from './dates'
 
@@ -15,14 +15,15 @@ const challenge = (days: [number, number[], number?][]): Challenge => ({
   rules: DEFAULT_RULES,
   log: Object.fromEntries(days.map(([n, reps, hour]) => [date(n), log(date(n), reps, hour)])),
 })
-const earned = (c: Challenge, today: DateKey, others?: Parameters<typeof badges>[2]) =>
-  Object.fromEntries(badges(c, today, others).filter((b) => b.earnedOn).map((b) => [b.id, b.earnedOn]))
+const pal = (c: Challenge, today: DateKey) => ({ days: timeline(c, today), log: c.log })
+const earned = (c: Challenge, today: DateKey, group?: Partial<GroupData>) =>
+  Object.fromEntries(badges(c, today, group && { others: [], cheers: [], ...group }).filter((b) => b.earnedOn).map((b) => [b.id, b.earnedOn]))
 
 describe('badges', () => {
-  it('en compte 18, tous verrouillés au départ', () => {
+  it('en compte 27, tous verrouillés au départ', () => {
     const all = badges(challenge([]), START)
-    expect(all).toHaveLength(18)
-    expect(new Set(all.map((b) => b.id)).size).toBe(18)
+    expect(all).toHaveLength(27)
+    expect(new Set(all.map((b) => b.id)).size).toBe(27)
     expect(all.filter((b) => b.earnedOn)).toEqual([])
   })
 
@@ -55,10 +56,38 @@ describe('badges', () => {
 
   it('« Personne derrière » exige que tout le groupe réussisse le même jour', () => {
     const me = challenge([[1, [100]], [2, [100]]])
-    const pal = timeline({ ...challenge([[2, [100]]]), trackingSince: date(2) }, date(2))
-    expect(earned(me, date(2), [pal]).all).toBe(date(2))
-    expect(earned(me, date(2), [pal, timeline(challenge([]), date(2))]).all).toBeUndefined()
+    const friend = pal({ ...challenge([[2, [100]]]), trackingSince: date(2) }, date(2))
+    expect(earned(me, date(2), { others: [friend] }).all).toBe(date(2))
+    expect(earned(me, date(2), { others: [friend, pal(challenge([]), date(2))] }).all).toBeUndefined()
     expect(earned(me, date(2)).all).toBeUndefined()
+  })
+
+  it('juge le style sur les séries de la journée', () => {
+    expect(earned(challenge([[1, [25, 25, 25, 25]]]), date(1)).few).toBe(date(1))
+    expect(earned(challenge([[1, [20, 20, 20, 20, 20]]]), date(1)).few).toBeUndefined()
+    expect(earned(challenge([[1, Array(10).fill(10)]]), date(1)).many).toBe(date(1))
+    expect(earned(challenge([[1, [10, 15, 25, 15, 10]]]), date(1)).pyramid).toBe(date(1))
+    expect(earned(challenge([[1, [10, 15, 20, 25, 10]]]), date(1)).pyramid).toBeUndefined()
+    expect(earned(challenge([[1, [50]]]), date(1)).p50).toBe(date(1))
+  })
+
+  it('récompense l’endurance : mi-chemin et retour après trois jours loupés', () => {
+    const short = { ...challenge([[1, [100]], [3, [110]]]), rules: { ...DEFAULT_RULES, days: 4 } }
+    expect(earned(short, date(3)).half).toBe(date(3))
+    expect(earned(challenge([[4, [130]]]), date(4)).revenant).toBe(date(4))
+    expect(earned(challenge([[3, [120]]]), date(3)).revenant).toBeUndefined()
+  })
+
+  it('donne Locomotive à la cinquième journée bouclée avant les autres', () => {
+    const five = (hour: number) => challenge(Array.from({ length: 5 }, (_, i) => [i + 1, [100], hour]))
+    expect(earned(five(9), date(5), { others: [pal(five(18), date(5))] }).loco).toBe(date(5))
+    expect(earned(five(18), date(5), { others: [pal(five(9), date(5))] }).loco).toBeUndefined()
+    expect(earned(five(9), date(5)).loco).toBeUndefined()
+  })
+
+  it('donne Supporter à la vingtième réaction envoyée', () => {
+    expect(earned(challenge([]), date(3), { cheers: Array(19).fill(date(1)) }).supporter).toBeUndefined()
+    expect(earned(challenge([]), date(3), { cheers: [...Array(19).fill(date(1)), date(2)] }).supporter).toBe(date(2))
   })
 
   it('reconnaît une annonce de badge dans le groupe, et elle seule', () => {
@@ -74,6 +103,6 @@ describe('badges', () => {
     const fresh = freshBadges(all, date(5), [])
     expect(fresh.map((b) => b.id)).toEqual([])
     const today = badges(challenge([[5, [100]]]), date(5))
-    expect(freshBadges(today, date(5), ['one']).map((b) => b.id)).toEqual(['p30', 'p100'])
+    expect(freshBadges(today, date(5), ['one']).map((b) => b.id)).toEqual(['p30', 'p100', 'p50'])
   })
 })

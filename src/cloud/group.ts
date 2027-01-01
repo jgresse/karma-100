@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { GroupData } from '../domain/badges'
 import { timeline, type Challenge, type Day } from '../domain/challenge'
 import { addDays, type DateKey } from '../domain/dates'
 import { must, supabase } from './client'
@@ -40,15 +41,22 @@ export function memberDays(member: Member, today: DateKey): Day[] {
   return timeline({ startDate, trackingSince, rules, log: days }, today)
 }
 
-/** Les journées des autres membres, pour le badge collectif. Relues quand `when` change. */
-export function useOthers(groupId: string | null | undefined, me: string | null, today: DateKey, when: string): Day[][] {
-  const [board, setBoard] = useState<{ groupId: string; members: Member[] } | null>(null)
+/** De quoi calculer les badges de groupe. Relu quand `when` change. */
+export function useGroupData(groupId: string | null | undefined, me: string | null, today: DateKey, when: string): GroupData {
+  const [board, setBoard] = useState<{ groupId: string; members: Member[]; cheers: DateKey[] } | null>(null)
   useEffect(() => {
     if (!supabase || !groupId || !me) return
+    const client = supabase
     const load = () => {
       if (document.visibilityState !== 'visible') return
-      must(supabase!.rpc('group_board', { gid: groupId }))
-        .then((members) => setBoard({ groupId, members: (members ?? []) as Member[] }))
+      Promise.all([
+        must(client.rpc('group_board', { gid: groupId })),
+        // Toutes mes réactions aux autres, quel que soit le groupe.
+        must(client.from('reactions').select('date').eq('author_id', me).neq('target_id', me)),
+      ])
+        .then(([members, reactions]) =>
+          setBoard({ groupId, members: (members ?? []) as Member[], cheers: ((reactions ?? []) as { date: DateKey }[]).map((r) => r.date) }),
+        )
         .catch(() => {})
     }
     load()
@@ -56,8 +64,11 @@ export function useOthers(groupId: string | null | undefined, me: string | null,
     return () => document.removeEventListener('visibilitychange', load)
   }, [groupId, me, today, when])
   // Sans groupe, `board` est vide et `groupId` absent : les deux tests sont nécessaires.
-  if (!me || !board || board.groupId !== groupId) return []
-  return board.members.filter((m) => m.id !== me).map((m) => memberDays(m, today))
+  if (!me || !board || board.groupId !== groupId) return { others: [], cheers: [] }
+  return {
+    others: board.members.filter((m) => m.id !== me).map((m) => ({ days: memberDays(m, today), log: m.days })),
+    cheers: board.cheers,
+  }
 }
 
 async function fetchBoard(groupId: string, since: DateKey): Promise<Board> {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useOthers } from './cloud/group'
+import { useGroupData } from './cloud/group'
 import { useCloud } from './cloud/useCloud'
 import { badges, freshBadges } from './domain/badges'
 import { timeline } from './domain/challenge'
@@ -42,7 +42,7 @@ export function App() {
   const [showBadges, setShowBadges] = useState(false)
   const [opened, setOpened] = useState<string | null>(null)
   const groupId = challenge?.groupId ?? cloud.groups[0]?.id
-  const others = useOthers(groupId, cloud.userId, today, tab)
+  const groupData = useGroupData(groupId, cloud.userId, today, tab)
 
   const [signingIn, setSigningIn] = useState(false)
   // Une fois connecté, une future déconnexion doit ramener à l'accueil.
@@ -93,7 +93,7 @@ export function App() {
     )
   }
 
-  const allBadges = badges(challenge, today, others)
+  const allBadges = badges(challenge, today, groupData)
   const seen = data.badges ?? []
   const openBadge = (id: string) => {
     update((d) => ({ ...d, badges: [...new Set([...(d.badges ?? []), id])] }))
