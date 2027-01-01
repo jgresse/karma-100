@@ -59,6 +59,7 @@ export function useCloud({ data, current, update }: Store) {
   const again = useRef(false)
   const userId = session?.user.id ?? null
   const metaName = String(session?.user.user_metadata.name ?? '')
+  const email = session?.user.email ?? ''
 
   useEffect(() => {
     if (!supabase) return
@@ -193,6 +194,18 @@ export function useCloud({ data, current, update }: Store) {
     [userId, sync],
   )
 
+  const changePassword = useCallback(
+    async (current: string, next: string) => {
+      if (!supabase || !email) return
+      // Le serveur n'exige pas forcément l'ancien mot de passe : on le vérifie ici.
+      const check = await supabase.auth.signInWithPassword({ email, password: current })
+      if (check.error) throw check.error
+      const { error } = await supabase.auth.updateUser({ password: next, current_password: current })
+      if (error) throw error
+    },
+    [email],
+  )
+
   /** Efface le challenge, sur le serveur aussi quand un compte est connecté. */
   const reset = useCallback(async () => {
     if (supabase && userId) {
@@ -215,7 +228,7 @@ export function useCloud({ data, current, update }: Store) {
     update((d) => ({ version: 1, sound: d.sound, challenge: null }))
   }, [sync, update])
 
-  return { enabled: supabase !== null, userId, name: profileName || metaName, groups, state, sync, rename, enterGroup, leaveGroup, deleteGroup, setGroupRules, reset, signOut }
+  return { enabled: supabase !== null, userId, email, name: profileName || metaName, groups, state, sync, rename, changePassword, enterGroup, leaveGroup, deleteGroup, setGroupRules, reset, signOut }
 }
 
 export type Cloud = ReturnType<typeof useCloud>

@@ -172,3 +172,5 @@ nav button[aria-current='page'] { color: #ff8a57; }
 .shared-badge[open] { display: flex; flex-direction: column; align-items: center; gap: 14px; height: 100dvh; }
 .shared-badge svg { margin: auto 0; }
 .shared-badge p:last-child { margin-bottom: auto; }
+
+.two .light { min-height: 44px; }

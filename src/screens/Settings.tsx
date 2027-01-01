@@ -46,6 +46,61 @@ function Pseudo({ cloud }: { cloud: Cloud }) {
   )
 }
 
+const PASSWORD_ERRORS: [RegExp, string][] = [
+  [/invalid login/i, 'Mot de passe actuel incorrect.'],
+  [/different from the old/i, 'Le nouveau mot de passe doit être différent de l’ancien.'],
+  [/at least|weak/i, 'Nouveau mot de passe trop faible (6 caractères minimum).'],
+  [/rate limit|too many|security purposes/i, 'Trop d’essais. Réessaie dans quelques minutes.'],
+]
+
+function Password({ cloud }: { cloud: Cloud }) {
+  const [open, setOpen] = useState(false)
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const close = () => {
+    setOpen(false)
+    setCurrent('')
+    setNext('')
+  }
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setMessage('')
+    try {
+      await cloud.changePassword(current, next)
+      close()
+      setMessage('Mot de passe modifié.')
+    } catch (error) {
+      setMessage(PASSWORD_ERRORS.find(([re]) => re.test(String(error)))?.[1] ?? 'Impossible pour le moment. Vérifie ta connexion.')
+    }
+    setBusy(false)
+  }
+
+  return (
+    <>
+      {!open ? (
+        <button className="outline" onClick={() => { setOpen(true); setMessage('') }}>Changer le mot de passe</button>
+      ) : (
+        <form className="card" onSubmit={save}>
+          {/* Indique au trousseau du téléphone quel compte mettre à jour. */}
+          <input type="email" autoComplete="username" value={cloud.email} readOnly tabIndex={-1} aria-hidden="true" className="visually-hidden" />
+          <input type="password" aria-label="Mot de passe actuel" placeholder="Mot de passe actuel" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
+          <input type="password" aria-label="Nouveau mot de passe" placeholder="Nouveau mot de passe (6 caractères min.)" autoComplete="new-password" required minLength={6} value={next} onChange={(e) => setNext(e.target.value)} />
+          <div className="two">
+            <button type="button" className="outline" onClick={close}>Annuler</button>
+            <button className="light" disabled={busy}>Valider</button>
+          </div>
+        </form>
+      )}
+      <p role="status" className="small">{message}</p>
+    </>
+  )
+}
+
 export function Settings({ data, challenge, update, cloud }: Props) {
   const [message, setMessage] = useState('')
   const { rules } = challenge
@@ -112,6 +167,7 @@ export function Settings({ data, challenge, update, cloud }: Props) {
           <p className="muted small">
             {cloud.state === 'syncing' ? 'Synchronisation…' : cloud.state === 'error' ? 'En attente de connexion' : 'Synchronisé'}
           </p>
+          <Password cloud={cloud} />
           <button className="outline" onClick={() => void cloud.signOut()}>Se déconnecter</button>
         </>
       )}
