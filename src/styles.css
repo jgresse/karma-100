@@ -164,7 +164,8 @@ nav button[aria-current='page'] { color: #ff8a57; }
 .teaser { border: 1px dashed #6b7079; }
 .teaser span { display: flex; flex-direction: column; }
 .reached { justify-content: center; background: var(--text); color: var(--bg); font-size: 15px; font-weight: 700; }
-.badge-link { flex-direction: row; align-items: center; justify-content: space-between; text-align: left; }
+.badge-link { flex-direction: row; align-items: center; gap: 12px; text-align: left; }
+.badge-link strong { flex: 1; font-size: 17px; }
 
 .day-badges { display: flex; flex-wrap: wrap; gap: 6px; }
 .badge-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 3px 10px 3px 5px; border: 1px solid var(--accent); border-radius: 18px; font-size: 13px; font-weight: 700; }

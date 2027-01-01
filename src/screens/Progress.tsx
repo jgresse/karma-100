@@ -26,6 +26,10 @@ export function Progress({ challenge, today, badges, onBadges }: Props) {
     <div className="screen">
       <h1>PROGRESSION</h1>
       <button className="card badge-link" onClick={onBadges}>
+        <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M32 3 58 18v28L32 61 6 46V18z" fill="#ff6a2b" stroke="#ff6a2b" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M32 17l4.4 9.4 10.1 1.3-7.4 7.1 1.9 10.1-9-5-9 5 1.9-10.1-7.4-7.1 10.1-1.3z" fill="#160a04" />
+        </svg>
         <strong>Badges</strong>
         <span className="muted">{badges.filter((b) => b.earnedOn).length} sur {badges.length} ›</span>
       </button>
