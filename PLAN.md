@@ -13,7 +13,7 @@ Maquettes : https://claude.ai/artifact/RbsvwN4i9D1m14Ea2epimq
 - `-s` si les séries sont espacées de 15 minutes au plus, sinon `-d` ; corrigeable.
 
 ## Étapes
-- [x] **1. Utilisable seul** : Jour 1, saisie des séries, objectif et pénalités, message du jour.
+- [x] **1. Utilisable seul** : Jour 1, saisie des séries, objectif et pénalités.
 - [x] **1 bis. Avancé depuis la suite** : compteur au nez, calendrier et graphique, hors ligne, export/import.
 - [x] **2. Comptes et synchronisation** : e-mail et mot de passe, reprise des données locales.
 - [x] **3. Groupes** : plusieurs groupes, invitation, règles par groupe, journées, emojis, commentaires.

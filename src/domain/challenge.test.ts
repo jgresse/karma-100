@@ -3,7 +3,6 @@ import {
   autoMode,
   backfillDate,
   DEFAULT_RULES,
-  recap,
   records,
   timeline,
   type Challenge,
@@ -69,13 +68,7 @@ describe('saisie de la veille', () => {
   })
 })
 
-describe('message du jour', () => {
-  it('suit le format des règles', () => {
-    expect(recap('2026-12-31', 12, day(25, 25, 25))).toBe('31/12/26 - Day12 - 25/25/25 -s')
-    expect(recap('2025-04-08', 5, { ...day(6, 6), mode: 'd' })).toBe('08/04/25 - Day05 - 6/6 -d')
-    expect(recap('2026-12-31', 12, undefined)).toBe('31/12/26 - Day12 - 0 -s')
-  })
-
+describe('session ou journée', () => {
   it('passe en -d quand les séries sont espacées', () => {
     const series = [
       { id: 'a', reps: 25, at: at('08:00') },

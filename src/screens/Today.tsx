@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Badge } from '../domain/badges'
-import { backfillDate, modeOf, MODES, recap, timeline, type Challenge } from '../domain/challenge'
+import { backfillDate, modeOf, MODES, timeline, type Challenge } from '../domain/challenge'
 import { formatDay, type DateKey } from '../domain/dates'
 import { addSeries, setMode, undoLast, type AppData } from '../store'
 
@@ -20,7 +20,6 @@ interface Props {
 export function Today({ challenge, today, hour, update, onCounter, badges, fresh, onBadge, onBadges }: Props) {
   const [yesterdayPicked, setYesterdayPicked] = useState(false)
   const [other, setOther] = useState<string | null>(null)
-  const [copied, setCopied] = useState('')
 
   const days = timeline(challenge, today)
   const yesterday = backfillDate(challenge, today, hour)
@@ -43,7 +42,6 @@ export function Today({ challenge, today, hour, update, onCounter, badges, fresh
   const series = log?.series ?? []
   const left = day.goal - day.total
   const isToday = day.date === today
-  const message = recap(day.date, day.number, log)
   const mode = modeOf(log)
 
   const add = (reps: number) => update((d) => addSeries(d, day.date, reps))
@@ -133,19 +131,6 @@ export function Today({ challenge, today, hour, update, onCounter, badges, fresh
       )}
 
       {isToday && <button className="primary" onClick={onCounter}>COMPTEUR AU NEZ</button>}
-
-      <div className="recap">
-        <div>
-          <div className="muted small">Message du jour</div>
-          <strong>{message}</strong>
-        </div>
-        <button
-          className="outline"
-          onClick={() => navigator.clipboard?.writeText(message).then(() => setCopied(message))}
-        >
-          {copied === message ? 'Copié' : 'Copier'}
-        </button>
-      </div>
     </div>
   )
 }

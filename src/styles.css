@@ -74,7 +74,6 @@ input { min-width: 0; height: 48px; padding: 0 14px; border: 1px solid var(--lin
 .bar div.ok { background: var(--ok); }
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .chips span { min-width: 44px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 10px; text-align: center; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700; }
-.recap { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #2e3136; padding-top: 12px; overflow-wrap: anywhere; }
 
 .counter { height: 100dvh; padding-bottom: calc(env(safe-area-inset-bottom) + 16px); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .tap { flex: 1; min-height: 0; border: 2px solid var(--accent); border-radius: 36px; background: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; touch-action: none; }

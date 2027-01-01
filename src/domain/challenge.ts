@@ -107,13 +107,6 @@ export function modeOf(log: DayLog | undefined): Mode {
   return log?.mode ?? autoMode(log?.series ?? [])
 }
 
-/** Message au format des règles : 31/12/26 - Day12 - 25/25/25 -d */
-export function recap(date: DateKey, number: number, log: DayLog | undefined): string {
-  const [y, m, d] = date.split('-')
-  const series = log && log.series.length ? log.series.map((s) => s.reps).join('/') : '0'
-  return `${d}/${m}/${y!.slice(2)} - Day${String(number).padStart(2, '0')} - ${series} -${modeOf(log)}`
-}
-
 export interface Records {
   /** Jours réussis d'affilée, en cours. */
   streak: number
