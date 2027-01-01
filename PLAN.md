@@ -30,4 +30,4 @@ Maquettes : https://claude.ai/artifact/RbsvwN4i9D1m14Ea2epimq
 - Règles dans `src/domain/` (fonctions pures, testées).
 - V1 : données dans le stockage local (`src/store.ts`), à synchroniser à l'étape 2.
 - Supabase : isolation des groupes par Row Level Security.
-- Hébergement : Cloudflare Pages.
+- Hébergement : GitHub Pages (dépôt public), déployé par GitHub Actions.

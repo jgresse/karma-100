@@ -10,10 +10,11 @@ Node 22 ou plus récent.
     npm test         # tests des règles
     npm run build    # version de production dans dist/
 
-## Mettre en ligne (Cloudflare Pages, gratuit)
-1. Cloudflare > Workers & Pages > créer une application Pages > connecter ce dépôt.
-2. Commande de build : `npm run build`. Dossier de sortie : `dist`.
-3. Ouvrir l'adresse obtenue sur le téléphone.
+## Mise en ligne
+Chaque envoi sur `main` lance les tests puis publie l'appli sur GitHub Pages :
+https://jgresse.github.io/karma-100/
+
+Réglage du dépôt : Settings > Pages > Source : « GitHub Actions ».
 
 ## Installer sur le téléphone
 - iPhone (Safari) : Partager > « Sur l'écran d'accueil ».
