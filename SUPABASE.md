@@ -1,5 +1,13 @@
 # Activer les comptes et les groupes
 
+## Sans copier de SQL (depuis GitHub)
+1. Créer un token : https://supabase.com/dashboard/account/tokens
+2. L'ajouter au dépôt sous le nom `SUPABASE_ACCESS_TOKEN` :
+   Settings > Secrets and variables > Actions > New repository secret.
+3. Actions > « Configurer Supabase » > Run workflow.
+4. Supprimer ensuite le token dans Supabase.
+
+## À la main
 1. https://supabase.com > New project (région en Europe).
 2. SQL Editor : coller tout `supabase/migrations/20270101000000_init.sql`, puis Run.
 3. Authentication > Sign In / Providers > Email : désactiver « Confirm email ».
