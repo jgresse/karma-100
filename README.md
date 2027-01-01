@@ -1,4 +1,4 @@
-# Push-Ups Club
+# Karma 100
 
 100 pompes par jour pendant 90 jours. Voir [PLAN.md](PLAN.md).
 

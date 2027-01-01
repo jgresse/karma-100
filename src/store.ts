@@ -9,7 +9,7 @@ export interface AppData {
   sound: boolean
 }
 
-const KEY = 'push-ups-club'
+const KEY = 'karma-100'
 const EMPTY: AppData = { version: 1, challenge: null, sound: true }
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 

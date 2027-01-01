@@ -12,11 +12,9 @@ export function Welcome({ today, onStart }: { today: DateKey; onStart: (c: Chall
   return (
     <main className="screen welcome">
       <h1 className="hero">
-        THE
+        KARMA
         <br />
-        <span>PUSH-UPS</span>
-        <br />
-        CLUB
+        <span>100</span>
       </h1>
       <p className="slogan" lang="en">Your brain controls your body.</p>
       <p className="soft">100 pompes par jour pendant 90 jours. Toi contre toi. Personne n'est laissé derrière.</p>

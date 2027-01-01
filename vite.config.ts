@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Push-Ups Club',
-        short_name: 'Push-Ups',
+        name: 'Karma 100',
+        short_name: 'Karma 100',
         description: '100 pompes par jour pendant 90 jours.',
         lang: 'fr',
         display: 'standalone',

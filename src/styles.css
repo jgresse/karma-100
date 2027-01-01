@@ -62,7 +62,7 @@ input { min-width: 0; height: 48px; padding: 0 14px; border: 1px solid var(--lin
 .alert { margin: 12px 20px 0; padding: 12px; border-radius: 12px; background: #5c1a15; }
 
 .welcome { min-height: 100dvh; padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
-.hero { font-size: 64px; line-height: 0.92; }
+.hero { font-size: 96px; line-height: 0.92; }
 .hero span { color: var(--accent); }
 .slogan { font-size: 20px; font-weight: 700; }
 

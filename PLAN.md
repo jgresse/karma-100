@@ -1,4 +1,4 @@
-# Push-Ups Club : plan de développement
+# Karma 100 : plan de développement
 
 Appli web installable (PWA), iPhone et Android, en services gratuits.
 Maquettes : https://claude.ai/artifact/RbsvwN4i9D1m14Ea2epimq

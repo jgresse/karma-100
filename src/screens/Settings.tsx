@@ -26,14 +26,14 @@ export function Settings({ data, challenge, update }: Props) {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
     const a = document.createElement('a')
     a.href = url
-    a.download = 'push-ups-club.json'
+    a.download = 'karma-100.json'
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
   }
 
   const importData = async (file: File) => {
     const next = parseData(await file.text())
-    if (!next?.challenge) return setMessage("Ce fichier n'est pas une sauvegarde Push-Ups Club.")
+    if (!next?.challenge) return setMessage("Ce fichier n'est pas une sauvegarde Karma 100.")
     if (!confirm('Remplacer tes données actuelles par cette sauvegarde ?')) return
     update(() => next)
     setMessage('Sauvegarde restaurée.')
