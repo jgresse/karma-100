@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Badge } from '../domain/badges'
-import { backfillDate, modeOf, recap, timeline, type Challenge } from '../domain/challenge'
+import { backfillDate, modeOf, MODES, recap, timeline, type Challenge } from '../domain/challenge'
 import { formatDay, type DateKey } from '../domain/dates'
 import { addSeries, setMode, undoLast, type AppData } from '../store'
 
@@ -48,7 +48,6 @@ export function Today({ challenge, today, hour, update, onCounter, badges, fresh
 
   const add = (reps: number) => update((d) => addSeries(d, day.date, reps))
   const undo = () => update((d) => undoLast(d, day.date))
-  const toggleMode = () => update((d) => setMode(d, day.date, mode === 's' ? 'd' : 's'))
 
   return (
     <div className="screen">
@@ -89,6 +88,14 @@ export function Today({ challenge, today, hour, update, onCounter, badges, fresh
           <button className="text" onClick={undo}>Annuler la dernière</button>
         </div>
       )}
+
+      <div className="segmented" role="group" aria-label="Comment tu les fais">
+        {(['s', 'd'] as const).map((m) => (
+          <button key={m} aria-pressed={mode === m} onClick={() => update((d) => setMode(d, day.date, m))}>
+            <span aria-hidden="true">{MODES[m].emoji} </span>{MODES[m].label} -{m}
+          </button>
+        ))}
+      </div>
 
       <div className="four">
         {[10, 15, 25].map((n) => (
@@ -132,15 +139,12 @@ export function Today({ challenge, today, hour, update, onCounter, badges, fresh
           <div className="muted small">Message du jour</div>
           <strong>{message}</strong>
         </div>
-        <div className="two">
-          <button className="outline" onClick={toggleMode}>{mode === 's' ? '-s · 1 session' : '-d · journée'}</button>
-          <button
-            className="outline"
-            onClick={() => navigator.clipboard?.writeText(message).then(() => setCopied(message))}
-          >
-            {copied === message ? 'Copié' : 'Copier'}
-          </button>
-        </div>
+        <button
+          className="outline"
+          onClick={() => navigator.clipboard?.writeText(message).then(() => setCopied(message))}
+        >
+          {copied === message ? 'Copié' : 'Copier'}
+        </button>
       </div>
     </div>
   )

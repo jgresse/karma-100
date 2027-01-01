@@ -16,6 +16,11 @@ export interface DayLog {
 
 export type Mode = 's' | 'd'
 
+export const MODES: Record<Mode, { emoji: string; label: string }> = {
+  s: { emoji: '⚡', label: '1 session' },
+  d: { emoji: '🕒', label: 'Journée' },
+}
+
 export interface Rules {
   baseGoal: number
   days: number

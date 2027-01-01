@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { must, supabase } from '../cloud/client'
 import { memberDays, useBoard, type Board, type Member } from '../cloud/group'
 import type { Cloud, Group as GroupInfo } from '../cloud/useCloud'
-import { modeOf, type Day } from '../domain/challenge'
+import { modeOf, MODES, type Day } from '../domain/challenge'
 import { addDays, type DateKey } from '../domain/dates'
 import { AuthForm } from './AuthForm'
 
@@ -137,11 +137,13 @@ function GroupBoard({ cloud, group, today }: { cloud: Cloud; group: GroupInfo; t
               const day = dayOf(m, date, today)
               const ok = day?.status === 'done'
               const name = m.id === cloud.userId ? 'Toi' : m.name
+              const log = m.days[date]
+              const mode = log?.series.length ? MODES[modeOf(log)] : null
               return (
-                <li key={m.id} aria-label={`${name} : ${ok ? 'objectif atteint' : day ? `${day.total} sur ${day.goal}` : 'pas de challenge ce jour'}`}>
+                <li key={m.id} aria-label={`${name} : ${ok ? 'objectif atteint' : day ? `${day.total} sur ${day.goal}` : 'pas de challenge ce jour'}${mode ? `, ${mode.label}` : ''}`}>
                   <span className={ok ? 'avatar done' : 'avatar'} aria-hidden="true">{[...m.name.trim()].slice(0, 2).join('').toUpperCase()}</span>
                   <span className="who" aria-hidden="true">{name}</span>
-                  <span className={ok ? 'success' : 'muted'} aria-hidden="true">{ok ? '✓' : (day?.total ?? '–')}</span>
+                  <span className={ok ? 'success' : 'muted'} aria-hidden="true">{ok ? '✓' : (day?.total ?? '–')}{mode && ` ${mode.emoji}`}</span>
                 </li>
               )
             })}
@@ -248,6 +250,9 @@ function MemberCard({ member, board, group, date, today, me, act, canRemove }: C
           <p className="series-line">
             {log.series.map((s) => s.reps).join('/')} -{modeOf(log)}
           </p>
+          <span className="mode-tag">
+            <span aria-hidden="true">{MODES[modeOf(log)].emoji} </span>{MODES[modeOf(log)].label}
+          </span>
           <div className="inline">
             {['💪', '🔥'].map((emoji) => {
               const all = board.reactions.filter((r) => mine(r) && r.emoji === emoji)
