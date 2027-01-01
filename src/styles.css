@@ -129,3 +129,9 @@ nav button[aria-current='page'] { color: #ff8a57; }
 .comment { overflow-wrap: anywhere; }
 .comment .text { min-height: 28px; margin-left: 6px; text-decoration: none; }
 .code { font-family: 'Barlow Condensed', sans-serif; font-size: 34px; font-weight: 800; letter-spacing: 3px; user-select: all; }
+
+.roster { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.roster li { width: 60px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; }
+.avatar { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border: 2px dashed #8b9097; border-radius: 50%; font-size: 17px; font-weight: 700; }
+.avatar.done { border: 0; background: var(--ok); color: #0b1f10; }
+.who { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

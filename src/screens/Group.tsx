@@ -134,6 +134,21 @@ function GroupBoard({ cloud, group, today }: { cloud: Cloud; group: GroupInfo; t
           <p className="muted small">
             <strong>{done} sur {board.members.length}</strong> ont fait leurs pompes {yesterday ? 'hier' : "aujourd'hui"}.
           </p>
+          <ul className="roster" aria-label="Membres du groupe">
+            {board.members.map((m) => {
+              const day = dayOf(m, date, today)
+              const ok = day?.status === 'done'
+              const name = m.id === cloud.userId ? 'Toi' : m.name
+              return (
+                <li key={m.id} aria-label={`${name} : ${ok ? 'objectif atteint' : day ? `${day.total} sur ${day.goal}` : 'pas de challenge ce jour'}`}>
+                  <span className={ok ? 'avatar done' : 'avatar'} aria-hidden="true">{[...m.name.trim()].slice(0, 2).join('').toUpperCase()}</span>
+                  <span className="who" aria-hidden="true">{name}</span>
+                  <span className={ok ? 'success' : 'muted'} aria-hidden="true">{ok ? '✓' : (day?.total ?? '–')}</span>
+                </li>
+              )
+            })}
+          </ul>
+          {board.members.length === 1 && <p className="muted small">Il n'y a que toi pour l'instant : partage le code plus bas.</p>}
           {board.members.map((m) => (
             <MemberCard key={m.id} member={m} board={board} group={group} date={date} today={today} me={cloud.userId!} act={act} canRemove={isOwner && m.id !== cloud.userId} />
           ))}
