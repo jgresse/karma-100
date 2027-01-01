@@ -1,6 +1,6 @@
 # Karma 100
 
-100 pompes par jour pendant 90 jours. Voir [PLAN.md](PLAN.md).
+100 pompes par jour pendant 90 jours. Voir [PLAN.md](PLAN.md) et les [maquettes](maquettes/).
 
 ## Développer
 Node 22 ou plus récent.
