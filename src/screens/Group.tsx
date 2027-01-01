@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { must, supabase } from '../cloud/client'
 import { memberBadges, memberDays, useBoard, type Board, type Member } from '../cloud/group'
 import type { Cloud, Group as GroupInfo } from '../cloud/useCloud'
-import { sharedBadge, type Badge } from '../domain/badges'
+import { isAnnouncement, type Badge } from '../domain/badges'
 import { modeOf, MODES, type Day } from '../domain/challenge'
 import { addDays, type DateKey } from '../domain/dates'
 import { AuthForm } from './AuthForm'
@@ -285,7 +285,7 @@ function MemberCard({ badges, member, board, group, date, today, me, act, canRem
       )}
 
       {/* Les anciennes annonces de badge sont remplacées par la rangée ci-dessus. */}
-      {board.comments.filter((c) => mine(c) && !sharedBadge(c.body, badges)).map((c) =>
+      {board.comments.filter((c) => mine(c) && !isAnnouncement(c.body)).map((c) =>
         editing?.id === c.id ? (
           <form key={c.id} className="comment" onSubmit={saveEdit}>
             <input aria-label="Modifier mon commentaire" autoFocus required maxLength={300} value={editing.body} onChange={(e) => setEditing({ id: c.id, body: e.target.value })} />

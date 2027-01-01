@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { badges, freshBadges, sharedBadge, sharedText, type GroupData } from './badges'
+import { badges, freshBadges, isAnnouncement, type GroupData } from './badges'
 import { DEFAULT_RULES, timeline, type Challenge, type DayLog } from './challenge'
 import { addDays, type DateKey } from './dates'
 
@@ -20,10 +20,10 @@ const earned = (c: Challenge, today: DateKey, group?: Partial<GroupData>) =>
   Object.fromEntries(badges(c, today, group && { others: [], cheers: [], ...group }).filter((b) => b.earnedOn).map((b) => [b.id, b.earnedOn]))
 
 describe('badges', () => {
-  it('en compte 27, tous verrouillés au départ', () => {
+  it('en compte 26, tous verrouillés au départ', () => {
     const all = badges(challenge([]), START)
-    expect(all).toHaveLength(27)
-    expect(new Set(all.map((b) => b.id)).size).toBe(27)
+    expect(all).toHaveLength(26)
+    expect(new Set(all.map((b) => b.id)).size).toBe(26)
     expect(all.filter((b) => b.earnedOn)).toEqual([])
   })
 
@@ -54,14 +54,6 @@ describe('badges', () => {
     expect(earned(late, date(2)).early).toBeUndefined()
   })
 
-  it('« Personne derrière » exige que tout le groupe réussisse le même jour', () => {
-    const me = challenge([[1, [100]], [2, [100]]])
-    const friend = pal({ ...challenge([[2, [100]]]), trackingSince: date(2) }, date(2))
-    expect(earned(me, date(2), { others: [friend] }).all).toBe(date(2))
-    expect(earned(me, date(2), { others: [friend, pal(challenge([]), date(2))] }).all).toBeUndefined()
-    expect(earned(me, date(2)).all).toBeUndefined()
-  })
-
   it('juge le style sur les séries de la journée', () => {
     expect(earned(challenge([[1, [25, 25, 25, 25]]]), date(1)).few).toBe(date(1))
     expect(earned(challenge([[1, [20, 20, 20, 20, 20]]]), date(1)).few).toBeUndefined()
@@ -90,11 +82,9 @@ describe('badges', () => {
     expect(earned(challenge([]), date(3), { cheers: [...Array(19).fill(date(1)), date(2)] }).supporter).toBe(date(2))
   })
 
-  it('reconnaît une annonce de badge dans le groupe, et elle seule', () => {
-    const all = badges(challenge([]), START)
-    expect(sharedBadge('🏅 Badge Grosse série débloqué !', all)?.id).toBe('p30')
-    expect(all.every((b) => sharedBadge(sharedText(b.name), all) === b)).toBe(true)
-    expect(sharedBadge('Bravo pour le badge Grosse série', all)).toBeUndefined()
+  it('reconnaît les anciennes annonces, même d’un badge supprimé', () => {
+    expect(isAnnouncement('🏅 Badge Personne derrière débloqué !')).toBe(true)
+    expect(isAnnouncement('Bravo pour le badge Grosse série')).toBe(false)
   })
 
   it('n’annonce que les badges récents pas encore vus', () => {

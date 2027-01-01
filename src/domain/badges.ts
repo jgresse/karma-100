@@ -53,18 +53,6 @@ function isPyramid(series: Series[]): boolean {
   return reps.some((_, top) => top >= 2 && top + 2 < reps.length && reps[top - 2]! < reps[top - 1]! && reps[top - 1]! < reps[top]! && reps[top]! > reps[top + 1]! && reps[top + 1]! > reps[top + 2]!)
 }
 
-/** Premier jour où tous ceux qui comptaient ce jour-là (deux au moins) ont réussi. */
-function allDone(mine: Day[], others: GroupData['others']): DateKey | null {
-  const found = mine.find((day) => {
-    if (day.status !== 'done') return false
-    const theirs = others
-      .map((m) => m.days.find((d) => d.date === day.date))
-      .filter((d) => d !== undefined && d.status !== 'untracked')
-    return theirs.length > 0 && theirs.every((d) => d!.status === 'done')
-  })
-  return found?.date ?? null
-}
-
 /** Ai-je bouclé ma journée avant tous les autres ? Seules les saisies du jour même comptent. */
 function first(date: DateKey, at: Date, others: GroupData['others']): boolean {
   const rivals = others.filter((m) => m.days.some((d) => d.date === date && d.status !== 'untracked'))
@@ -138,8 +126,6 @@ export function badges(c: Challenge, today: DateKey, group: GroupData = NO_GROUP
     const sunday = new Date(`${day.date}T12:00:00`).getDay() === 0
     win('weekend', day.date, sunday && days.some((d) => d.date === addDays(day.date, -1) && d.status === 'done'))
   }
-  const together = allDone(days, group.others)
-  if (together) earned.all = together
   const twentieth = [...group.cheers].sort()[19]
   if (twentieth) earned.supporter = twentieth
 
@@ -174,7 +160,6 @@ export function badges(c: Challenge, today: DateKey, group: GroupData = NO_GROUP
     badge('phenix', 'feat', 'PX', 'Phénix', 'Réussir l’objectif majoré après un jour loupé.', 'Objectif majoré réussi après un jour loupé. Le retour en force.', raised ? `${raised.total} / ${raised.goal}` : LOCKED),
     badge('early', 'feat', '8h', 'Lève-tôt', 'Finir ses pompes avant 8 h.', 'Bouclé avant 8 h. La journée peut commencer.'),
     badge('night', 'feat', '23h', 'In extremis', 'Finir ses pompes après 23 h.', 'Après 23 h, mais c’est fait. Il était moins une.'),
-    badge('all', 'feat', 'ALL', 'Personne derrière', 'Tout le groupe réussit le même jour.', 'Tout le groupe a réussi le même jour. Personne derrière.'),
     badge('record', 'feat', '+', 'Record battu', 'Battre sa meilleure série.', 'Nouvelle meilleure série. Record battu.'),
     badge('weekend', 'feat', 'WE', 'Sans répit', 'Réussir samedi et dimanche.', 'Samedi et dimanche réussis. Aucun répit.'),
     badge('loco', 'group', '1er', 'Locomotive', 'Finir en premier du groupe 5 fois.', 'Cinq fois en tête. Le groupe suit ta cadence.', `${firsts} / 5`),
@@ -182,12 +167,11 @@ export function badges(c: Challenge, today: DateKey, group: GroupData = NO_GROUP
   ]
 }
 
-/** L'annonce publiée dans le groupe : un commentaire ordinaire, reconnu à sa forme. */
-export const sharedText = (name: string) => `🏅 Badge ${name} débloqué !`
-
-export function sharedBadge(body: string, all: Badge[]): Badge | undefined {
-  return all.find((b) => body === sharedText(b.name))
-}
+/**
+ * Les badges étaient d'abord annoncés par un commentaire. Ils s'affichent désormais seuls :
+ * on masque ces anciennes annonces, y compris celles de badges supprimés depuis.
+ */
+export const isAnnouncement = (body: string) => /^🏅 Badge .+ débloqué !$/.test(body)
 
 /** Obtenus aujourd'hui ou hier et pas encore montrés : l'historique ancien reste discret. */
 export function freshBadges(all: Badge[], today: DateKey, seen: string[]): Badge[] {
