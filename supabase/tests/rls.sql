@@ -67,6 +67,16 @@ set request.jwt.claim.sub = :'bob';
 select expect((select group_id is null from challenges), 'une personne retirée peut toujours synchroniser');
 select expect((select count(*) from groups) = 0 and group_board(:'gid') is null, 'retiré du groupe, Bob ne voit plus rien');
 
+set request.jwt.claim.sub = :'bob';
+select join_group(:'code');
+update challenges set group_id = :'gid';
+select refused('delete from groups', 'un membre ne peut pas supprimer le groupe');
+set request.jwt.claim.sub = :'ana';
+delete from groups;
+set request.jwt.claim.sub = :'bob';
+select expect((select count(*) from groups) + (select count(*) from members) + (select count(*) from comments) = 0, 'le créateur supprime le groupe et son contenu');
+select expect((select group_id is null from challenges), 'les challenges des membres restent, sans le groupe');
+
 reset role;
 set role anon;
 select refused('select * from profiles', 'un visiteur ne lit rien');

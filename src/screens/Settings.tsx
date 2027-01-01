@@ -111,7 +111,7 @@ export function Settings({ data, challenge, update, cloud }: Props) {
       <button
         className="text danger"
         onClick={() =>
-          confirm('Effacer toutes tes pompes et recommencer ?') &&
+          confirm('Effacer toutes tes pompes et recommencer ? Tes groupes sont conservés.') &&
           cloud.reset().catch(() => setMessage('Impossible d’effacer : vérifie ta connexion.'))
         }
       >

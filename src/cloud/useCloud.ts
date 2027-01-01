@@ -67,6 +67,13 @@ export function useCloud({ data, current, update }: Store) {
 
   const syncOnce = useCallback(async (): Promise<boolean> => {
     if (!supabase || !userId) return false
+    const mine = (await must(supabase.from('groups').select().order('name'))) as Group[]
+    setGroups(mine)
+    // Après un « effacer et recommencer », le nouveau challenge reprend les règles du groupe.
+    const own = current.current.challenge
+    if (mine[0] && own && !own.groupId) {
+      await must(supabase.from('challenges').update({ group_id: mine[0].id }).eq('user_id', userId).is('group_id', null))
+    }
     const remote = (await must(supabase.rpc('my_data'))) as Remote
     if (!remote.name) {
       const name = metaName.trim().slice(0, 30) || 'Warrior'
@@ -76,7 +83,6 @@ export function useCloud({ data, current, update }: Store) {
     const { upload } = reconcile(sent, remote, userId)
     await push(supabase, userId, upload)
     update((d) => settle(d, sent, remote, userId, upload))
-    setGroups((await must(supabase.from('groups').select().order('name'))) as Group[])
     return true
   }, [userId, metaName, current, update])
 
@@ -153,6 +159,16 @@ export function useCloud({ data, current, update }: Store) {
     [userId, sync],
   )
 
+  const deleteGroup = useCallback(
+    async (groupId: string) => {
+      if (!supabase) return
+      const gone = await must(supabase.from('groups').delete().eq('id', groupId).select('id'))
+      if (!gone?.length) throw new Error('not deleted')
+      await sync()
+    },
+    [sync],
+  )
+
   const setGroupRules = useCallback(
     async (groupId: string, rules: Rules) => {
       if (!supabase) return
@@ -185,7 +201,7 @@ export function useCloud({ data, current, update }: Store) {
     update((d) => ({ version: 1, sound: d.sound, challenge: null }))
   }, [sync, update])
 
-  return { enabled: supabase !== null, userId, name: metaName, groups, state, sync, enterGroup, leaveGroup, setGroupRules, reset, signOut }
+  return { enabled: supabase !== null, userId, name: metaName, groups, state, sync, enterGroup, leaveGroup, deleteGroup, setGroupRules, reset, signOut }
 }
 
 export type Cloud = ReturnType<typeof useCloud>

@@ -38,6 +38,10 @@ if (before.applied) {
   console.log('Base : tables et règles d’accès créées.')
 }
 
+// Les migrations suivantes sont rejouables : on les applique à chaque fois.
+await sql('Suppression de groupe', read('./migrations/20270101000001_delete_group.sql'))
+console.log('Base : suppression de groupe autorisée à son créateur.')
+
 const [check] = await sql(
   'Vérification',
   "select count(*)::int as tables, count(*) filter (where rowsecurity)::int as protected from pg_tables where schemaname = 'public' and tablename in ('profiles','groups','members','challenges','series','day_modes','reactions','comments')",

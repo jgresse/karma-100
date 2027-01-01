@@ -145,7 +145,17 @@ function GroupBoard({ cloud, group, today }: { cloud: Cloud; group: GroupInfo; t
         <p className="code">{group.invite_code}</p>
         <button className="outline" onClick={invite}>{shared ? 'Invitation copiée' : "Partager l'invitation"}</button>
       </section>
-      {!isOwner && (
+      {isOwner ? (
+        <button
+          className="text danger"
+          onClick={() =>
+            confirm(`Supprimer « ${group.name} » pour tous ses membres ? Les commentaires seront perdus, pas les pompes.`) &&
+            void act(() => cloud.deleteGroup(group.id))
+          }
+        >
+          Supprimer le groupe
+        </button>
+      ) : (
         <button className="text danger" onClick={() => confirm(`Quitter « ${group.name} » ?`) && void act(() => cloud.leaveGroup(group.id))}>
           Quitter le groupe
         </button>
