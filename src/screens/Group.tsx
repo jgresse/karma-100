@@ -179,6 +179,14 @@ function GroupBoard({ cloud, group, today }: { cloud: Cloud; group: GroupInfo; t
   )
 }
 
+function Icon({ path }: { path: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={path} />
+    </svg>
+  )
+}
+
 interface CardProps {
   member: Member
   board: Board
@@ -192,6 +200,7 @@ interface CardProps {
 
 function MemberCard({ member, board, group, date, today, me, act, canRemove }: CardProps) {
   const [draft, setDraft] = useState('')
+  const [editing, setEditing] = useState<{ id: string; body: string } | null>(null)
   const day = dayOf(member, date, today)
   const log = member.days[date]
   const mine = (row: { target_id: string; date: DateKey }) => row.target_id === member.id && row.date === date
@@ -210,6 +219,17 @@ function MemberCard({ member, board, group, date, today, me, act, canRemove }: C
     await act(async () => {
       await must(supabase!.from('comments').insert({ ...key, body }))
       setDraft('')
+    })
+  }
+
+  const saveEdit = async (e: FormEvent) => {
+    e.preventDefault()
+    const body = editing?.body.trim()
+    if (!editing || !body) return
+    await act(async () => {
+      const changed = await must(supabase!.from('comments').update({ body }).eq('id', editing.id).select('id'))
+      if (!changed?.length) throw new Error('not updated')
+      setEditing(null)
     })
   }
 
@@ -244,14 +264,31 @@ function MemberCard({ member, board, group, date, today, me, act, canRemove }: C
         </>
       )}
 
-      {board.comments.filter(mine).map((c) => (
-        <p key={c.id} className="small comment">
-          <strong>{nameOf(c.author_id)}</strong> {c.body}
-          {c.author_id === me && (
-            <button className="text" aria-label="Supprimer mon commentaire" onClick={() => act(() => must(supabase!.from('comments').delete().eq('id', c.id)))}>×</button>
-          )}
-        </p>
-      ))}
+      {board.comments.filter(mine).map((c) =>
+        editing?.id === c.id ? (
+          <form key={c.id} className="comment" onSubmit={saveEdit}>
+            <input aria-label="Modifier mon commentaire" autoFocus required maxLength={300} value={editing.body} onChange={(e) => setEditing({ id: c.id, body: e.target.value })} />
+            <button className="mini" aria-label="Enregistrer"><Icon path="M5 12.5l4.5 4.5L19 7.5" /></button>
+            <button type="button" className="mini" aria-label="Annuler" onClick={() => setEditing(null)}><Icon path="M6 6l12 12M18 6L6 18" /></button>
+          </form>
+        ) : (
+          <div key={c.id} className="comment">
+            <p className="small">
+              <strong>{nameOf(c.author_id)}</strong> {c.body}
+            </p>
+            {c.author_id === me && (
+              <>
+                <button className="mini" aria-label="Modifier mon commentaire" onClick={() => setEditing({ id: c.id, body: c.body })}>
+                  <Icon path="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />
+                </button>
+                <button className="mini" aria-label="Supprimer mon commentaire" onClick={() => confirm('Supprimer ce commentaire ?') && void act(() => must(supabase!.from('comments').delete().eq('id', c.id)))}>
+                  <Icon path="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+                </button>
+              </>
+            )}
+          </div>
+        ),
+      )}
       {day && (
         <form className="inline" onSubmit={comment}>
           <input aria-label={`Commenter la journée de ${member.name}`} placeholder="Commenter…" maxLength={300} value={draft} onChange={(e) => setDraft(e.target.value)} />

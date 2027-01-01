@@ -126,8 +126,10 @@ nav button[aria-current='page'] { color: #ff8a57; }
 .series-line { font-family: 'Barlow Condensed', sans-serif; font-size: 30px; font-weight: 800; line-height: 1; overflow-wrap: anywhere; }
 .reaction { min-height: 44px; min-width: 64px; border: 1px solid var(--line); border-radius: 22px; }
 .reaction[aria-pressed='true'] { border-color: var(--accent); }
-.comment { overflow-wrap: anywhere; }
-.comment .text { min-height: 28px; margin-left: 6px; text-decoration: none; }
+.comment { display: flex; align-items: center; gap: 6px; }
+.comment p { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.comment input { flex: 1; min-width: 0; }
+.mini { flex-shrink: 0; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); }
 .code { font-family: 'Barlow Condensed', sans-serif; font-size: 34px; font-weight: 800; letter-spacing: 3px; user-select: all; }
 
 .roster { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 0; list-style: none; }
