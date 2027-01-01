@@ -2,13 +2,15 @@ import { useState, type FormEvent } from 'react'
 import { must, supabase } from '../cloud/client'
 import { memberDays, useBoard, type Board, type Member } from '../cloud/group'
 import type { Cloud, Group as GroupInfo } from '../cloud/useCloud'
+import { sharedBadge, type Badge } from '../domain/badges'
 import { modeOf, MODES, type Day } from '../domain/challenge'
 import { addDays, type DateKey } from '../domain/dates'
 import { AuthForm } from './AuthForm'
+import { Medal, SharedBadge } from './Badges'
 
 export const JOIN_KEY = 'karma-100-join'
 
-export function Group({ cloud, today }: { cloud: Cloud; today: DateKey }) {
+export function Group({ cloud, today, badges }: { cloud: Cloud; today: DateKey; badges: Badge[] }) {
   const [picked, setPicked] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const group = cloud.groups.find((g) => g.id === picked) ?? cloud.groups[0]
@@ -38,7 +40,7 @@ export function Group({ cloud, today }: { cloud: Cloud; today: DateKey }) {
       {!group || adding ? (
         <Enter cloud={cloud} onDone={(id) => { setPicked(id); setAdding(false) }} />
       ) : (
-        <GroupBoard key={group.id} cloud={cloud} group={group} today={today} />
+        <GroupBoard key={group.id} cloud={cloud} group={group} today={today} badges={badges} />
       )}
     </div>
   )
@@ -86,7 +88,7 @@ function dayOf(member: Member, date: DateKey, today: DateKey): Day | undefined {
   return memberDays(member, today).find((d) => d.date === date)
 }
 
-function GroupBoard({ cloud, group, today }: { cloud: Cloud; group: GroupInfo; today: DateKey }) {
+function GroupBoard({ cloud, group, today, badges }: { cloud: Cloud; group: GroupInfo; today: DateKey; badges: Badge[] }) {
   const { board, offline, refresh } = useBoard(group.id, today)
   const [yesterday, setYesterday] = useState(false)
   const [shared, setShared] = useState(false)
@@ -150,7 +152,7 @@ function GroupBoard({ cloud, group, today }: { cloud: Cloud; group: GroupInfo; t
           </ul>
           {board.members.length === 1 && <p className="muted small">Il n'y a que toi pour l'instant : partage le code plus bas.</p>}
           {board.members.map((m) => (
-            <MemberCard key={m.id} member={m} board={board} group={group} date={date} today={today} me={cloud.userId!} act={act} canRemove={isOwner && m.id !== cloud.userId} />
+            <MemberCard key={m.id} badges={badges} member={m} board={board} group={group} date={date} today={today} me={cloud.userId!} act={act} canRemove={isOwner && m.id !== cloud.userId} />
           ))}
         </>
       )}
@@ -179,6 +181,19 @@ function GroupBoard({ cloud, group, today }: { cloud: Cloud; group: GroupInfo; t
   )
 }
 
+/** Le texte d'un commentaire, ou le petit badge cliquable quand c'est une annonce. */
+function CommentBody({ body, badges, onBadge }: { body: string; badges: Badge[]; onBadge: (b: Badge) => void }) {
+  const badge = sharedBadge(body, badges)
+  if (!badge) return body
+  return (
+    <button className="badge-chip" onClick={() => onBadge(badge)}>
+      {/* Dessiné « obtenu » : c'est la personne qui l'annonce qui l'a. */}
+      <Medal badge={{ ...badge, earnedOn: badge.earnedOn ?? '' }} size={30} />
+      Badge {badge.name}
+    </button>
+  )
+}
+
 function Icon({ path }: { path: string }) {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -188,6 +203,7 @@ function Icon({ path }: { path: string }) {
 }
 
 interface CardProps {
+  badges: Badge[]
   member: Member
   board: Board
   group: GroupInfo
@@ -198,9 +214,10 @@ interface CardProps {
   canRemove: boolean
 }
 
-function MemberCard({ member, board, group, date, today, me, act, canRemove }: CardProps) {
+function MemberCard({ badges, member, board, group, date, today, me, act, canRemove }: CardProps) {
   const [draft, setDraft] = useState('')
   const [editing, setEditing] = useState<{ id: string; body: string } | null>(null)
+  const [viewing, setViewing] = useState<{ badge: Badge; authorId: string } | null>(null)
   const day = dayOf(member, date, today)
   const log = member.days[date]
   const mine = (row: { target_id: string; date: DateKey }) => row.target_id === member.id && row.date === date
@@ -277,7 +294,7 @@ function MemberCard({ member, board, group, date, today, me, act, canRemove }: C
         ) : (
           <div key={c.id} className="comment">
             <p className="small">
-              <strong>{nameOf(c.author_id)}</strong> {c.body}
+              <strong>{nameOf(c.author_id)}</strong> <CommentBody body={c.body} badges={badges} onBadge={(badge) => setViewing({ badge, authorId: c.author_id })} />
             </p>
             {c.author_id === me && (
               <>
@@ -291,6 +308,9 @@ function MemberCard({ member, board, group, date, today, me, act, canRemove }: C
             )}
           </div>
         ),
+      )}
+      {viewing && (
+        <SharedBadge badge={viewing.badge} owner={viewing.authorId === me ? null : nameOf(viewing.authorId)} date={date} onClose={() => setViewing(null)} />
       )}
       {day && (
         <form className="inline" onSubmit={comment}>

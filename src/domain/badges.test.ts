@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { badges, freshBadges } from './badges'
+import { badges, freshBadges, sharedBadge, sharedText } from './badges'
 import { DEFAULT_RULES, timeline, type Challenge, type DayLog } from './challenge'
 import { addDays, type DateKey } from './dates'
 
@@ -59,6 +59,13 @@ describe('badges', () => {
     expect(earned(me, date(2), [pal]).all).toBe(date(2))
     expect(earned(me, date(2), [pal, timeline(challenge([]), date(2))]).all).toBeUndefined()
     expect(earned(me, date(2)).all).toBeUndefined()
+  })
+
+  it('reconnaît une annonce de badge dans le groupe, et elle seule', () => {
+    const all = badges(challenge([]), START)
+    expect(sharedBadge('🏅 Badge Grosse série débloqué !', all)?.id).toBe('p30')
+    expect(all.every((b) => sharedBadge(sharedText(b.name), all) === b)).toBe(true)
+    expect(sharedBadge('Bravo pour le badge Grosse série', all)).toBeUndefined()
   })
 
   it('n’annonce que les badges récents pas encore vus', () => {

@@ -122,6 +122,13 @@ export function badges(c: Challenge, today: DateKey, others: Day[][] = []): Badg
   ]
 }
 
+/** L'annonce publiée dans le groupe : un commentaire ordinaire, reconnu à sa forme. */
+export const sharedText = (name: string) => `🏅 Badge ${name} débloqué !`
+
+export function sharedBadge(body: string, all: Badge[]): Badge | undefined {
+  return all.find((b) => body === sharedText(b.name))
+}
+
 /** Obtenus aujourd'hui ou hier et pas encore montrés : l'historique ancien reste discret. */
 export function freshBadges(all: Badge[], today: DateKey, seen: string[]): Badge[] {
   const since = addDays(today, -1)

@@ -129,7 +129,7 @@ export function App() {
             onBadges={goToBadges}
           />
         )}
-        {tab === 'group' && <Group cloud={cloud} today={today} />}
+        {tab === 'group' && <Group cloud={cloud} today={today} badges={allBadges} />}
         {tab === 'progress' &&
           (showBadges ? (
             <Badges all={allBadges} onBack={() => setShowBadges(false)} />

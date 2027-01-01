@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { must, supabase } from '../cloud/client'
 import type { Cloud } from '../cloud/useCloud'
-import { SECTIONS, type Badge } from '../domain/badges'
+import { SECTIONS, sharedText, type Badge } from '../domain/badges'
 import { dayNumber } from '../domain/challenge'
 import { formatDay, type DateKey } from '../domain/dates'
 
@@ -55,6 +55,57 @@ export function Badges({ all, onBack }: { all: Badge[]; onBack: () => void }) {
   )
 }
 
+function BigMedal({ badge }: { badge: Badge }) {
+  return (
+    <svg className="pop" viewBox="0 0 300 300" role="img" aria-label={`Badge ${badge.name}`}>
+      <g stroke="#ff6a2b" strokeWidth="6" strokeLinecap="round" opacity="0.35">
+        {Array.from({ length: 12 }, (_, i) => (
+          <path key={i} d="M150 150L150 8" transform={`rotate(${i * 30} 150 150)`} />
+        ))}
+      </g>
+      <path d="M150 52 235 101v98L150 248 65 199v-98z" fill="#ff6a2b" stroke="#0f1011" strokeWidth="8" strokeLinejoin="round" />
+      {badge.id === 'phenix' ? (
+        <path d="M152 100c6 22 34 34 34 66a36 36 0 0 1-72 0c0-16 8-27 17-34 0 12 5 18 11 20-6-18-1-36 10-52z" fill="#160a04" />
+      ) : (
+        <text x="150" y="176" textAnchor="middle" fill="#160a04" fontFamily="'Barlow Condensed', sans-serif" fontSize="72" fontWeight="800">{badge.mark}</text>
+      )}
+    </svg>
+  )
+}
+
+interface SharedProps {
+  /** Le badge avec ma propre progression : `earnedOn` dit si je l'ai aussi. */
+  badge: Badge
+  /** Prénom de la personne qui l'a annoncé, ou rien si c'est moi. */
+  owner: string | null
+  date: DateKey
+  onClose: () => void
+}
+
+/** La fiche d'un badge annoncé dans le groupe, par-dessus la page. */
+export function SharedBadge({ badge, owner, date, onClose }: SharedProps) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    if (!dialog.current?.open) dialog.current?.showModal()
+  }, [])
+
+  return (
+    <dialog ref={dialog} className="unlocked shared-badge" aria-label={`Badge ${badge.name}`} onClose={onClose}>
+      <button className="text back" onClick={onClose}>Fermer</button>
+      <div className="eyebrow">{owner ? `BADGE · ${owner.toUpperCase()}` : 'TON BADGE'}</div>
+      <BigMedal badge={badge} />
+      <h1>{badge.name.toUpperCase()}</h1>
+      <p className="soft">{badge.rule}</p>
+      <div className="muted small">Débloqué {formatDay(date)}</div>
+      {owner && (
+        <p className={badge.earnedOn ? 'success' : 'muted small'}>
+          {badge.earnedOn ? 'Tu l’as aussi ✓' : `Pas encore pour toi : ${badge.progress}`}
+        </p>
+      )}
+    </dialog>
+  )
+}
+
 interface UnlockedProps {
   badge: Badge
   startDate: DateKey
@@ -77,7 +128,7 @@ export function Unlocked({ badge, startDate, today, groupId, cloud, onClose, onA
     try {
       if (group) {
         // L'annonce est un commentaire sur sa propre journée, visible par le groupe.
-        const row = { group_id: group.id, target_id: cloud.userId, date: today, author_id: cloud.userId, body: `🏅 Badge ${badge.name} débloqué !` }
+        const row = { group_id: group.id, target_id: cloud.userId, date: today, author_id: cloud.userId, body: sharedText(badge.name) }
         await must(supabase!.from('comments').insert(row))
         setShared(`Partagé à ${group.name} ✓`)
       } else {
@@ -99,19 +150,7 @@ export function Unlocked({ badge, startDate, today, groupId, cloud, onClose, onA
       <button className="text back" onClick={onClose}>Fermer</button>
       <div className="eyebrow">BADGE DÉBLOQUÉ</div>
       <div className="spacer center-box">
-        <svg className="pop" viewBox="0 0 300 300" role="img" aria-label={`Badge ${badge.name}`}>
-          <g stroke="#ff6a2b" strokeWidth="6" strokeLinecap="round" opacity="0.35">
-            {Array.from({ length: 12 }, (_, i) => (
-              <path key={i} d="M150 150L150 8" transform={`rotate(${i * 30} 150 150)`} />
-            ))}
-          </g>
-          <path d="M150 52 235 101v98L150 248 65 199v-98z" fill="#ff6a2b" stroke="#0f1011" strokeWidth="8" strokeLinejoin="round" />
-          {badge.id === 'phenix' ? (
-            <path d="M152 100c6 22 34 34 34 66a36 36 0 0 1-72 0c0-16 8-27 17-34 0 12 5 18 11 20-6-18-1-36 10-52z" fill="#160a04" />
-          ) : (
-            <text x="150" y="176" textAnchor="middle" fill="#160a04" fontFamily="'Barlow Condensed', sans-serif" fontSize="72" fontWeight="800">{badge.mark}</text>
-          )}
-        </svg>
+        <BigMedal badge={badge} />
       </div>
       <h1>{badge.name.toUpperCase()}</h1>
       <p className="soft">{badge.story}</p>
