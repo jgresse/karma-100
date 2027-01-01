@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { must, supabase } from '../cloud/client'
 import { memberBadges, memberDays, useBoard, type Board, type Member } from '../cloud/group'
 import type { Cloud, Group as GroupInfo } from '../cloud/useCloud'
-import { isAnnouncement, type Badge } from '../domain/badges'
+import { highlights, isAnnouncement, type Badge } from '../domain/badges'
 import { modeOf, MODES, type Day } from '../domain/challenge'
 import { addDays, type DateKey } from '../domain/dates'
 import { AuthForm } from './AuthForm'
@@ -208,7 +208,7 @@ function MemberCard({ badges, member, board, group, date, today, me, act, canRem
   const day = dayOf(member, date, today)
   const log = member.days[date]
   // Pour moi, mes données locales font foi : elles sont en avance sur le serveur.
-  const unlocked = member.id === me ? badges.filter((b) => b.earnedOn === date) : memberBadges(member, board, date, today)
+  const unlocked = highlights(member.id === me ? badges.filter((b) => b.earnedOn === date) : memberBadges(member, board, date, today))
   const mine = (row: { target_id: string; date: DateKey }) => row.target_id === member.id && row.date === date
   const key = { group_id: group.id, target_id: member.id, date, author_id: me }
   const nameOf = (id: string) => (id === me ? 'Toi' : (board.members.find((m) => m.id === id)?.name ?? '?'))

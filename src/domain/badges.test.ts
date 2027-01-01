@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { badges, freshBadges, isAnnouncement, type GroupData } from './badges'
+import { badges, freshBadges, highlights, isAnnouncement, type GroupData } from './badges'
 import { DEFAULT_RULES, timeline, type Challenge, type DayLog } from './challenge'
 import { addDays, type DateKey } from './dates'
 
@@ -20,10 +20,10 @@ const earned = (c: Challenge, today: DateKey, group?: Partial<GroupData>) =>
   Object.fromEntries(badges(c, today, group && { others: [], cheers: [], ...group }).filter((b) => b.earnedOn).map((b) => [b.id, b.earnedOn]))
 
 describe('badges', () => {
-  it('en compte 26, tous verrouillés au départ', () => {
+  it('en compte 30, tous verrouillés au départ', () => {
     const all = badges(challenge([]), START)
-    expect(all).toHaveLength(26)
-    expect(new Set(all.map((b) => b.id)).size).toBe(26)
+    expect(all).toHaveLength(30)
+    expect(new Set(all.map((b) => b.id)).size).toBe(30)
     expect(all.filter((b) => b.earnedOn)).toEqual([])
   })
 
@@ -82,6 +82,22 @@ describe('badges', () => {
     expect(earned(challenge([]), date(3), { cheers: [...Array(19).fill(date(1)), date(2)] }).supporter).toBe(date(2))
   })
 
+  it('applique les paliers « Grosse série » à tout l’historique', () => {
+    const old = challenge([[1, [72]], [2, [40]]])
+    const got = earned(old, date(9))
+    expect(got).toMatchObject({ p30: date(1), p50: date(1), p60: date(1), p70: date(1) })
+    expect(got.p80).toBeUndefined()
+    expect(badges(old, date(9)).find((b) => b.id === 'p80')!.progress).toBe('72 / 80')
+  })
+
+  it('ne met en avant que le plus haut palier d’une même journée', () => {
+    const got = badges(challenge([[1, [35]], [2, [65]]]), date(2)).filter((b) => b.earnedOn)
+    const shown = highlights(got).map((b) => b.id)
+    expect(shown).toContain('p30')
+    expect(shown).toContain('p60')
+    expect(shown).not.toContain('p50')
+  })
+
   it('reconnaît les anciennes annonces, même d’un badge supprimé', () => {
     expect(isAnnouncement('🏅 Badge Personne derrière débloqué !')).toBe(true)
     expect(isAnnouncement('Bravo pour le badge Grosse série')).toBe(false)
@@ -93,6 +109,6 @@ describe('badges', () => {
     const fresh = freshBadges(all, date(5), [])
     expect(fresh.map((b) => b.id)).toEqual([])
     const today = badges(challenge([[5, [100]]]), date(5))
-    expect(freshBadges(today, date(5), ['one']).map((b) => b.id)).toEqual(['p30', 'p100', 'p50'])
+    expect(freshBadges(today, date(5), ['one']).map((b) => b.id)).toEqual(['p90', 'p100'])
   })
 })

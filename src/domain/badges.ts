@@ -29,6 +29,16 @@ export interface Badge {
 const count = (n: number) => n.toLocaleString('fr-FR')
 const LOCKED = 'à débloquer'
 
+/** Les paliers « Grosse série » : pompes d'affilée. Les 100 ont leur propre badge. */
+const BIG_SETS: [number, string][] = [
+  [30, '30 pompes d’un coup. Ça commence à pousser.'],
+  [50, '50 pompes d’un coup. La moitié du chemin vers les 100.'],
+  [60, '60 pompes d’un coup. Solide.'],
+  [70, '70 pompes d’un coup. Impressionnant.'],
+  [80, '80 pompes d’un coup. Les 100 se rapprochent.'],
+  [90, '90 pompes d’un coup. Encore 10 pour le graal.'],
+]
+
 /** Ce que l'appli sait des autres membres du groupe, et de mes encouragements. */
 export interface GroupData {
   others: { days: Day[]; log: Challenge['log'] }[]
@@ -99,8 +109,7 @@ export function badges(c: Challenge, today: DateKey, group: GroupData = NO_GROUP
     total += dayTotal
     bestSeries = Math.max(bestSeries, dayBest)
     bestDay = Math.max(bestDay, dayTotal)
-    win('p30', day.date, dayBest >= 30)
-    win('p50', day.date, dayBest >= 50)
+    for (const [n] of BIG_SETS) win(`p${n}`, day.date, dayBest >= n)
     win('v10', day.date, total >= 10000)
     win('pyramid', day.date, isPyramid(series))
     win('p100', day.date, dayBest >= 100)
@@ -144,13 +153,14 @@ export function badges(c: Challenge, today: DateKey, group: GroupData = NO_GROUP
         `record ${bestRun} / ${n}`,
       ),
     ),
-    badge('p30', 'power', '30', 'Grosse série', '30 pompes d’affilée.', '30 pompes d’un coup. Ça commence à pousser.', `${bestSeries} / 30`),
-    badge('one', 'power', '1×', 'Une session', 'L’objectif en une seule session (-s).', 'Toute ta journée en une seule session.'),
+    ...BIG_SETS.map(([n, story]) =>
+      badge(`p${n}`, 'power', String(n), `Grosse série ${n}`, `${n} pompes d’affilée.`, story, `${bestSeries} / ${n}`),
+    ),
     badge('p100', 'power', '100', 'D’affilée', 'L’objectif suprême : 100 pompes sans pause.', '100 pompes sans pause. L’objectif suprême.', `${bestSeries} / 100`),
+    badge('one', 'power', '1×', 'Une session', 'L’objectif en une seule session (-s).', 'Toute ta journée en une seule session.'),
     badge('v1', 'power', '1K', 'Millier', '1 000 pompes au total.', '1 000 pompes au compteur.', `${count(total)} / ${count(1000)}`),
     badge('v5', 'power', '5K', 'Cinq mille', '5 000 pompes au total.', '5 000 pompes au compteur. Quelle machine.', `${count(total)} / ${count(5000)}`),
     badge('d200', 'power', '×2', 'Double dose', '200 pompes dans la même journée.', '200 pompes en une journée. Double dose.', `${bestDay} / 200`),
-    badge('p50', 'power', '50', 'Demi-cent', '50 pompes d’affilée.', '50 pompes d’un coup. La moitié du chemin vers les 100.', `${bestSeries} / 50`),
     badge('v10', 'power', '10K', 'Dix mille', '10 000 pompes au total.', '10 000 pompes au compteur. Hors norme.', `${count(total)} / ${count(10000)}`),
     badge('few', 'style', '≤4', 'Expéditif', 'Boucler l’objectif en 4 séries maximum.', 'Objectif plié en 4 séries ou moins.'),
     badge('many', 'style', '10+', 'Petit à petit', 'Boucler l’objectif en 10 séries ou plus.', '10 séries ou plus : chaque pompe compte.'),
@@ -173,8 +183,17 @@ export function badges(c: Challenge, today: DateKey, group: GroupData = NO_GROUP
  */
 export const isAnnouncement = (body: string) => /^🏅 Badge .+ débloqué !$/.test(body)
 
+/**
+ * Ce qu'on met en avant : quand plusieurs paliers « Grosse série » tombent le même jour,
+ * seul le plus haut. Les autres restent obtenus dans la liste.
+ */
+export function highlights(list: Badge[]): Badge[] {
+  const size = (b: Badge) => BIG_SETS.findIndex(([n]) => b.id === `p${n}`)
+  return list.filter((b) => size(b) < 0 || !list.some((o) => size(o) > size(b) && o.earnedOn === b.earnedOn))
+}
+
 /** Obtenus aujourd'hui ou hier et pas encore montrés : l'historique ancien reste discret. */
 export function freshBadges(all: Badge[], today: DateKey, seen: string[]): Badge[] {
   const since = addDays(today, -1)
-  return all.filter((b) => b.earnedOn !== null && b.earnedOn >= since && !seen.includes(b.id))
+  return highlights(all).filter((b) => b.earnedOn !== null && b.earnedOn >= since && !seen.includes(b.id))
 }
