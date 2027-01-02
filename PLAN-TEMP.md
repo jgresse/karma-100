@@ -6,9 +6,9 @@
 Aujourd'hui · Groupe · Stats · Trophées · Réglages (« Progression » devient « Stats »).
 
 ## Étapes
-- [ ] 1. Maquettes : ne garder qu'une version de chaque écran, fidèle au code
+- [x] 1. Maquettes : ne garder qu'une version de chaque écran, fidèle au code
       (Bienvenue, Aujourd'hui, Mes séries, Badges débloqués, Série en cours, Groupe, Réglages).
-- [ ] 2. Maquettes de Stats et Trophées, à valider avant de coder.
+- [ ] 2. Maquettes de Stats et Trophées : faites, à valider avant de coder.
 - [ ] 3. Coder Stats, trois onglets :
       - Mes séries : répartition par taille, moment de la journée, 1 session ou journée ;
       - Progression : pompes par jour, les 90 jours, courbe vers les 100 d'affilée ;
