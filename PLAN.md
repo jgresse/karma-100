@@ -20,7 +20,7 @@ Maquettes : https://claude.ai/artifact/RbsvwN4i9D1m14Ea2epimq
 - [x] **Activer 2 et 3** : projet Supabase configuré ([SUPABASE.md](SUPABASE.md)). Connexion Google et mot de passe oublié plus tard.
 - [ ] **4. Rappel du soir** : notifications web.
 - [x] **5a. Badges** : ceux des maquettes et 9 ajoutés ensuite (« Personne derrière » retiré), l'écran « Badge débloqué » et son partage au groupe.
-- [ ] **5b. Stats et classement** : tels que sur les maquettes.
+- [x] **5b. Stats et Trophées** : trois onglets de stats, classement du groupe et badges.
 
 ## À vérifier sur de vrais téléphones
 - Compteur : le toucher au nez, le bip, l'écran qui reste allumé.

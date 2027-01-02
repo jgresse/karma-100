@@ -14,18 +14,15 @@ export function Medal({ badge, size = 46 }: { badge: Badge; size?: number }) {
   )
 }
 
-export function Badges({ all, onBack }: { all: Badge[]; onBack: () => void }) {
+/** Tous les badges, dans l'onglet « Mes badges ». */
+export function Badges({ all }: { all: Badge[] }) {
   const got = all.filter((b) => b.earnedOn)
   const [opened, setOpened] = useState<string | null>(null)
   const shown = all.find((b) => b.id === opened)
 
   return (
-    <div className="screen badges">
-      <button className="text back" onClick={onBack}>‹ Progression</button>
-      <header className="title-row">
-        <h1>BADGES</h1>
-        <span className="muted small">{got.length} sur {all.length}</span>
-      </header>
+    <>
+      <p className="muted small">{got.length} sur {all.length}</p>
       {SECTIONS.map((section) => (
         <section key={section.id}>
           <h2 className="label">{section.label}</h2>
@@ -41,7 +38,7 @@ export function Badges({ all, onBack }: { all: Badge[]; onBack: () => void }) {
         </section>
       ))}
       {shown && <SharedBadge badge={shown} owner={null} date={shown.earnedOn} onClose={() => setOpened(null)} />}
-    </div>
+    </>
   )
 }
 

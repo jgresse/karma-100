@@ -6,19 +6,20 @@ import { timeline } from './domain/challenge'
 import { toDateKey } from './domain/dates'
 import { useNow } from './hooks'
 import { AuthForm } from './screens/AuthForm'
-import { Badges } from './screens/Badges'
 import { Counter } from './screens/Counter'
 import { Group, JOIN_KEY } from './screens/Group'
-import { Progress } from './screens/Progress'
 import { Settings } from './screens/Settings'
+import { Stats } from './screens/Stats'
 import { Today } from './screens/Today'
+import { Trophies, type TrophyTab } from './screens/Trophies'
 import { Welcome } from './screens/Welcome'
 import { addSeries, useAppData } from './store'
 
 const TABS = [
   { id: 'today', label: "Aujourd'hui", icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2' },
   { id: 'group', label: 'Groupe', icon: 'M9 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM2.5 20c.8-4 3.3-6 6.5-6s5.7 2 6.5 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c1.9.8 3.1 2.7 3.5 5.5' },
-  { id: 'progress', label: 'Progression', icon: 'M5 21v-7M12 21V4M19 21v-11' },
+  { id: 'stats', label: 'Stats', icon: 'M5 21v-7M12 21V4M19 21v-11' },
+  { id: 'trophies', label: 'Trophées', icon: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5c0 3 1.3 4.5 3.2 4.8M16 6h3c0 3-1.3 4.5-3.2 4.8M12 13v4M8.5 20h7M10 17h4' },
   { id: 'settings', label: 'Réglages', icon: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4' },
 ] as const
 
@@ -39,7 +40,7 @@ export function App() {
   const [tab, setTab] = useState<Tab>(joinCode ? 'group' : 'today')
   const [counting, setCounting] = useState(false)
   const { challenge } = data
-  const [showBadges, setShowBadges] = useState(false)
+  const [trophyTab, setTrophyTab] = useState<TrophyTab>('ranking')
   const groupId = challenge?.groupId ?? cloud.groups[0]?.id
   const groupData = useGroupData(groupId, cloud.userId, today, tab)
 
@@ -98,8 +99,8 @@ export function App() {
   const seen = data.badges ?? []
   const markSeen = (ids: string[]) => update((d) => ({ ...d, badges: [...new Set([...(d.badges ?? []), ...ids])] }))
   const goToBadges = () => {
-    setTab('progress')
-    setShowBadges(true)
+    setTab('trophies')
+    setTrophyTab('badges')
   }
 
   return (
@@ -122,17 +123,15 @@ export function App() {
           />
         )}
         {tab === 'group' && <Group cloud={cloud} today={today} badges={allBadges} />}
-        {tab === 'progress' &&
-          (showBadges ? (
-            <Badges all={allBadges} onBack={() => setShowBadges(false)} />
-          ) : (
-            <Progress challenge={challenge} today={today} badges={allBadges} onBadges={() => setShowBadges(true)} />
-          ))}
+        {tab === 'stats' && <Stats challenge={challenge} today={today} cloud={cloud} onGroup={() => setTab('group')} />}
+        {tab === 'trophies' && (
+          <Trophies challenge={challenge} today={today} cloud={cloud} badges={allBadges} tab={trophyTab} onTab={setTrophyTab} onGroup={() => setTab('group')} />
+        )}
         {tab === 'settings' && <Settings data={data} challenge={challenge} update={update} cloud={cloud} />}
       </main>
       <nav>
         {TABS.filter((t) => t.id !== 'group' || cloud.enabled).map((t) => (
-          <button key={t.id} aria-current={tab === t.id ? 'page' : undefined} onClick={() => { setTab(t.id); setShowBadges(false) }}>
+          <button key={t.id} aria-current={tab === t.id ? 'page' : undefined} onClick={() => { setTab(t.id); setTrophyTab('ranking') }}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path d={t.icon} />
             </svg>
