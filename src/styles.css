@@ -69,11 +69,16 @@ input { min-width: 0; height: 48px; padding: 0 14px; border: 1px solid var(--lin
 .big { font-family: 'Barlow Condensed', sans-serif; font-size: 112px; font-weight: 800; line-height: 0.95; }
 .goal-of { font-family: 'Barlow Condensed', sans-serif; font-size: 44px; font-weight: 700; color: var(--muted); }
 .goal strong { font-size: 18px; }
-.bar { height: 12px; border-radius: 6px; background: #33373d; overflow: hidden; }
+.bar { height: 12px; border-radius: 6px; background: #33373d; overflow: hidden; display: flex; gap: 2px; }
 .bar div { height: 100%; background: var(--accent); }
 .bar div.ok { background: var(--ok); }
+.bar div.knees { background: #ffd0b8; }
+.bar div.ok.knees { background: #cdf2d7; }
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.chips span { min-width: 44px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 10px; text-align: center; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700; }
+.chips button:not(.text) { min-width: 48px; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; text-align: center; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700; }
+.chips button.knees { border-color: #ffd0b8; }
+.hint { font-size: 13px; margin-top: 6px; }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .counter { height: 100dvh; padding-bottom: calc(env(safe-area-inset-bottom) + 16px); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .tap { flex: 1; min-height: 0; border: 2px solid var(--accent); border-radius: 36px; background: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; touch-action: none; }

@@ -33,7 +33,7 @@ async function push(client: Client, userId: string, upload: Upload) {
     )
   }
   if (series.length) {
-    await must(client.from('series').upsert(series.map((s) => ({ ...s, user_id: userId })), { onConflict: 'user_id,id' }))
+    await must(client.from('series').upsert(series.map((s) => ({ ...s, knees: !!s.knees, user_id: userId })), { onConflict: 'user_id,id' }))
   }
   if (modes.length) {
     await must(client.from('day_modes').upsert(modes.map((m) => ({ ...m, user_id: userId }))))

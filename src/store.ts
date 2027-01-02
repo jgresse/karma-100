@@ -1,6 +1,6 @@
 // Stockage local de la V1. La synchronisation (comptes, groupes) remplacera ce module.
 import { useCallback, useRef, useState } from 'react'
-import type { Challenge, DayLog } from './domain/challenge'
+import type { Challenge, DayLog, Series } from './domain/challenge'
 import type { DateKey } from './domain/dates'
 
 export interface AppData {
@@ -11,6 +11,10 @@ export interface AppData {
   owner?: string
   /** Séries annulées, à signaler au serveur. */
   removed?: string[]
+  /** Les prochaines séries sont saisies sur les genoux. */
+  knees?: boolean
+  /** Séries dont le type (genoux ou non) a changé et reste à envoyer. */
+  dirtySeries?: string[]
   /** Jours dont le choix -s / -d reste à envoyer. */
   dirtyModes?: DateKey[]
   /** Challenge modifié ici et pas encore envoyé. */
@@ -31,7 +35,7 @@ function isDayLog(v: unknown): v is DayLog {
     isObject(v) &&
     (v.mode === undefined || v.mode === 's' || v.mode === 'd') &&
     Array.isArray(v.series) &&
-    v.series.every((s) => isObject(s) && typeof s.id === 'string' && typeof s.at === 'string' && isCount(s.reps, 1))
+    v.series.every((s) => isObject(s) && typeof s.id === 'string' && typeof s.at === 'string' && isCount(s.reps, 1) && (s.knees === undefined || typeof s.knees === 'boolean'))
   )
 }
 
@@ -40,7 +44,7 @@ export function parseData(raw: string): AppData | null {
     const d: unknown = JSON.parse(raw)
     if (!isObject(d) || d.version !== 1 || typeof d.sound !== 'boolean') return null
     if (d.owner !== undefined && typeof d.owner !== 'string') return null
-    if ([d.removed, d.dirtyModes, d.badges].some((v) => v !== undefined && !Array.isArray(v))) return null
+    if ([d.removed, d.dirtyModes, d.dirtySeries, d.badges].some((v) => v !== undefined && !Array.isArray(v))) return null
     const c = d.challenge
     if (c !== null) {
       if (!isObject(c) || !isObject(c.rules) || !isObject(c.log)) return null
@@ -93,11 +97,11 @@ export function editDay(data: AppData, date: DateKey, change: (log: DayLog) => D
   return { ...data, challenge: { ...data.challenge, log: { ...data.challenge.log, [date]: change(log) } } }
 }
 
-export function addSeries(data: AppData, date: DateKey, reps: number): AppData {
+export function addSeries(data: AppData, date: DateKey, reps: number, knees = false): AppData {
   if (!Number.isInteger(reps) || reps < 1 || reps > 1000) return data
   return editDay(data, date, (log) => ({
     ...log,
-    series: [...log.series, { id: newId(), reps, at: new Date().toISOString() }],
+    series: [...log.series, { id: newId(), reps, at: new Date().toISOString(), ...(knees && { knees }) }],
   }))
 }
 
@@ -106,6 +110,19 @@ export function undoLast(data: AppData, date: DateKey): AppData {
   if (!last) return data
   const next = editDay(data, date, (log) => ({ ...log, series: log.series.slice(0, -1) }))
   return { ...next, removed: [...(data.removed ?? []), last.id] }
+}
+
+/** Passe une série déjà saisie des classiques aux genoux, ou l'inverse. */
+export function toggleKnees(data: AppData, date: DateKey, id: string): AppData {
+  const next = editDay(data, date, (log) => ({
+    ...log,
+    series: log.series.map((s) => (s.id === id ? withKnees(s, !s.knees) : s)),
+  }))
+  return { ...next, dirtySeries: [...new Set([...(data.dirtySeries ?? []), id])] }
+}
+
+export function withKnees({ knees: _, ...series }: Series, knees: boolean): Series {
+  return knees ? { ...series, knees } : series
 }
 
 export function setMode(data: AppData, date: DateKey, mode: 's' | 'd'): AppData {

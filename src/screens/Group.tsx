@@ -3,7 +3,7 @@ import { must, supabase } from '../cloud/client'
 import { memberBadges, memberDays, useBoard, type Board, type Member } from '../cloud/group'
 import type { Cloud, Group as GroupInfo } from '../cloud/useCloud'
 import { highlights, isAnnouncement, type Badge } from '../domain/badges'
-import { modeOf, MODES, type Day } from '../domain/challenge'
+import { kneesOf, modeOf, MODES, type Day } from '../domain/challenge'
 import { addDays, type DateKey } from '../domain/dates'
 import { AuthForm } from './AuthForm'
 import { Medal, SharedBadge } from './Badges'
@@ -254,11 +254,18 @@ function MemberCard({ badges, member, board, group, date, today, me, act, canRem
       {log && log.series.length > 0 && (
         <>
           <p className="series-line">
-            {log.series.map((s) => s.reps).join('/')}
+            {log.series.map((s) => (s.knees ? `${s.reps} 🦵` : s.reps)).join(' / ')}
           </p>
-          <span className="mode-tag">
-            <span aria-hidden="true">{MODES[modeOf(log)].emoji} </span>{MODES[modeOf(log)].label}
-          </span>
+          <div className="tags">
+            <span className="mode-tag">
+              <span aria-hidden="true">{MODES[modeOf(log)].emoji} </span>{MODES[modeOf(log)].label}
+            </span>
+            {kneesOf(log) > 0 && (
+              <span className="mode-tag">
+                <span aria-hidden="true">🦵 </span>{kneesOf(log)} sur les genoux
+              </span>
+            )}
+          </div>
           <div className="inline">
             {['💪', '🔥'].map((emoji) => {
               const all = board.reactions.filter((r) => mine(r) && r.emoji === emoji)

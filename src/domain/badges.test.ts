@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { badges, freshBadges, highlights, isAnnouncement, type GroupData } from './badges'
-import { DEFAULT_RULES, timeline, type Challenge, type DayLog } from './challenge'
+import { DEFAULT_RULES, records, timeline, type Challenge, type DayLog } from './challenge'
 import { addDays, type DateKey } from './dates'
 
 const START = '2026-12-19' // un samedi
@@ -96,6 +96,18 @@ describe('badges', () => {
     expect(shown).toContain('p30')
     expect(shown).toContain('p60')
     expect(shown).not.toContain('p50')
+  })
+
+  it('compte les genoux dans le volume, pas dans la force', () => {
+    const c = challenge([[1, [20]], [2, [100, 100]]])
+    for (const s of c.log[date(2)]!.series) s.knees = true
+    const got = earned(c, date(2))
+    expect(got).toMatchObject({ d200: date(2) })
+    expect(got.p30).toBeUndefined()
+    expect(got.p100).toBeUndefined()
+    expect(got.record).toBeUndefined()
+    expect(badges(c, date(2)).find((b) => b.id === 'p30')!.progress).toBe('20 / 30')
+    expect(records(timeline(c, date(2)), c.log)).toMatchObject({ bestSeries: 20, total: 220 })
   })
 
   it('reconnaît les anciennes annonces, même d’un badge supprimé', () => {

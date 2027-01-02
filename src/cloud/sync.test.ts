@@ -38,6 +38,22 @@ describe('synchronisation', () => {
     expect(upload.series).toEqual([])
   })
 
+  it('envoie le passage sur les genoux d’une série déjà connue', () => {
+    const local = data({ owner: 'u1', dirtySeries: ['a'], challenge: challenge({ log: { '2027-01-01': { series: [{ ...serie('a'), knees: true }] } } }) })
+    const server = remote({ challenge: challenge(), days: day('a') })
+    const { upload } = reconcile(local, server, 'u1')
+    expect(upload.series).toMatchObject([{ id: 'a', knees: true }])
+    expect(settle(local, local, server, 'u1', upload)).toMatchObject({ dirtySeries: [] })
+  })
+
+  it('reçoit le passage sur les genoux fait sur un autre appareil', () => {
+    const local = data({ owner: 'u1', challenge: challenge({ log: { '2027-01-01': { series: [serie('a')] } } }) })
+    const server = remote({ challenge: challenge(), days: { '2027-01-01': { series: [{ ...serie('a'), knees: true }], mode: null } } })
+    const { data: next, upload } = reconcile(local, server, 'u1')
+    expect(next.challenge!.log['2027-01-01']!.series[0]!.knees).toBe(true)
+    expect(upload.series).toEqual([])
+  })
+
   it('n’envoie jamais les données d’un autre compte', () => {
     const local = data({ owner: 'u1', challenge: challenge({ log: { '2027-01-01': { series: [serie('a')] } } }) })
     const { data: next, upload } = reconcile(local, remote(), 'u2')

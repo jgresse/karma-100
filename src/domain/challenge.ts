@@ -6,6 +6,8 @@ export interface Series {
   reps: number
   /** Instant de saisie, ISO 8601. */
   at: string
+  /** Faites sur les genoux. Absent : pompes classiques. */
+  knees?: boolean
 }
 
 export interface DayLog {
@@ -61,6 +63,16 @@ export interface Day {
 
 export function totalOf(log: DayLog | undefined): number {
   return log ? log.series.reduce((sum, s) => sum + s.reps, 0) : 0
+}
+
+/** La part du total faite sur les genoux. */
+export function kneesOf(log: DayLog | undefined): number {
+  return totalOf(log && { series: log.series.filter((s) => s.knees) })
+}
+
+/** La plus grosse série classique : les genoux ne comptent pas pour la force. */
+export function bestClassic(series: Series[] = []): number {
+  return Math.max(0, ...series.filter((s) => !s.knees).map((s) => s.reps))
 }
 
 export function dayNumber(startDate: DateKey, date: DateKey): number {
@@ -128,10 +140,8 @@ export function records(days: Day[], log: Challenge['log']): Records {
   let total = 0
   let bestSeries = 0
   for (const day of days) {
-    for (const s of log[day.date]?.series ?? []) {
-      total += s.reps
-      bestSeries = Math.max(bestSeries, s.reps)
-    }
+    for (const s of log[day.date]?.series ?? []) total += s.reps
+    bestSeries = Math.max(bestSeries, bestClassic(log[day.date]?.series))
   }
   return { streak, bestStreak, total, bestSeries }
 }

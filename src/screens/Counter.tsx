@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import { useWakeLock } from '../hooks'
+import type { AppData } from '../store'
+import { KneesChoice } from './KneesChoice'
 
 /** Deux contacts plus rapprochés que ça (nez puis menton) ne font qu'une pompe. */
 const MIN_REP_MS = 600
@@ -8,12 +10,14 @@ interface Props {
   doneToday: number
   goal: number
   sound: boolean
+  knees: boolean
+  update: (change: (d: AppData) => AppData) => void
   onSound: (on: boolean) => void
   onDone: (reps: number) => void
   onClose: () => void
 }
 
-export function Counter({ doneToday, goal, sound, onSound, onDone, onClose }: Props) {
+export function Counter({ doneToday, goal, sound, knees, update, onSound, onDone, onClose }: Props) {
   const [count, setCount] = useState(0)
   const last = useRef(-Infinity)
   const audio = useRef<AudioContext | null>(null)
@@ -48,6 +52,8 @@ export function Counter({ doneToday, goal, sound, onSound, onDone, onClose }: Pr
         <button className="text" aria-pressed={sound} onClick={() => onSound(!sound)}>{sound ? 'Bip activé' : 'Bip coupé'}</button>
       </header>
 
+      <KneesChoice knees={knees} update={update} />
+
       <button
         className="tap"
         aria-label={`Compter une pompe, ${count} pour l'instant`}
@@ -58,7 +64,7 @@ export function Counter({ doneToday, goal, sound, onSound, onDone, onClose }: Pr
       >
         <span className="count">{count}</span>
         <strong>Touche avec le nez</strong>
-        <span className="muted small">Téléphone au sol, sous le visage</span>
+        <span className="muted small">{knees ? 'Série sur les genoux 🦵' : 'Téléphone au sol, sous le visage'}</span>
       </button>
 
       <p className="muted center">

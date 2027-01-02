@@ -1,5 +1,5 @@
 // Les badges, déduits des séries et des réactions : rien n'est stocké. Fonctions pures.
-import { modeOf, timeline, totalOf, type Challenge, type Day, type Series } from './challenge'
+import { bestClassic, modeOf, timeline, totalOf, type Challenge, type Day, type Series } from './challenge'
 import { addDays, toDateKey, type DateKey } from './dates'
 
 export const SECTIONS = [
@@ -98,7 +98,7 @@ export function badges(c: Challenge, today: DateKey, group: GroupData = NO_GROUP
     const series = ordered(log?.series)
     const done = day.status === 'done'
     const dayTotal = totalOf(log)
-    const dayBest = Math.max(0, ...series.map((s) => s.reps))
+    const dayBest = bestClassic(series)
 
     run = done ? run + 1 : day.status === 'pending' ? run : 0
     bestRun = Math.max(bestRun, run)
@@ -154,9 +154,9 @@ export function badges(c: Challenge, today: DateKey, group: GroupData = NO_GROUP
       ),
     ),
     ...BIG_SETS.map(([n, story]) =>
-      badge(`p${n}`, 'power', String(n), `Grosse série ${n}`, `${n} pompes d’affilée.`, story, `${bestSeries} / ${n}`),
+      badge(`p${n}`, 'power', String(n), `Grosse série ${n}`, `${n} pompes classiques d’affilée.`, story, `${bestSeries} / ${n}`),
     ),
-    badge('p100', 'power', '100', 'D’affilée', 'L’objectif suprême : 100 pompes sans pause.', '100 pompes sans pause. L’objectif suprême.', `${bestSeries} / 100`),
+    badge('p100', 'power', '100', 'D’affilée', 'L’objectif suprême : 100 pompes classiques sans pause.', '100 pompes sans pause. L’objectif suprême.', `${bestSeries} / 100`),
     badge('one', 'power', '1×', 'Une session', 'L’objectif en une seule session (-s).', 'Toute ta journée en une seule session.'),
     badge('v1', 'power', '1K', 'Millier', '1 000 pompes au total.', '1 000 pompes au compteur.', `${count(total)} / ${count(1000)}`),
     badge('v5', 'power', '5K', 'Cinq mille', '5 000 pompes au total.', '5 000 pompes au compteur. Quelle machine.', `${count(total)} / ${count(5000)}`),
@@ -170,7 +170,7 @@ export function badges(c: Challenge, today: DateKey, group: GroupData = NO_GROUP
     badge('phenix', 'feat', 'PX', 'Phénix', 'Réussir l’objectif majoré après un jour loupé.', 'Objectif majoré réussi après un jour loupé. Le retour en force.', raised ? `${raised.total} / ${raised.goal}` : LOCKED),
     badge('early', 'feat', '8h', 'Lève-tôt', 'Finir ses pompes avant 8 h.', 'Bouclé avant 8 h. La journée peut commencer.'),
     badge('night', 'feat', '23h', 'In extremis', 'Finir ses pompes après 23 h.', 'Après 23 h, mais c’est fait. Il était moins une.'),
-    badge('record', 'feat', '+', 'Record battu', 'Battre sa meilleure série.', 'Nouvelle meilleure série. Record battu.'),
+    badge('record', 'feat', '+', 'Record battu', 'Battre sa meilleure série classique.', 'Nouvelle meilleure série. Record battu.'),
     badge('weekend', 'feat', 'WE', 'Sans répit', 'Réussir samedi et dimanche.', 'Samedi et dimanche réussis. Aucun répit.'),
     badge('loco', 'group', '1er', 'Locomotive', 'Finir en premier du groupe 5 fois.', 'Cinq fois en tête. Le groupe suit ta cadence.', `${firsts} / 5`),
     badge('supporter', 'group', '20', 'Supporter', 'Envoyer 20 réactions 💪 ou 🔥 aux potes.', '20 encouragements envoyés. Le groupe te doit beaucoup.', `${group.cheers.length} / 20`),

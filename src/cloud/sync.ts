@@ -1,7 +1,7 @@
 // Fusion des données du téléphone et du serveur. Fonctions pures.
 import type { Challenge, DayLog, Mode, Series } from '../domain/challenge'
 import type { DateKey } from '../domain/dates'
-import type { AppData } from '../store'
+import { withKnees, type AppData } from '../store'
 
 export interface Remote {
   name: string | null
@@ -27,6 +27,7 @@ export function reconcile(data: AppData, remote: Remote, userId: string): { data
   const removed = new Set(local.removed)
   const deleted = new Set(remote.deleted)
   const dirtyModes = new Set(local.dirtyModes)
+  const dirtySeries = new Set(local.dirtySeries)
   const upload: Upload = { challenge: null, series: [], modes: [], removed: [...removed] }
 
   const log: Record<DateKey, DayLog> = {}
@@ -34,9 +35,15 @@ export function reconcile(data: AppData, remote: Remote, userId: string): { data
   for (const date of dates) {
     const mine = local.challenge?.log[date]
     const theirs = remote.days[date]
-    const known = new Set(theirs?.series.map((s) => s.id))
-    const kept = (mine?.series ?? []).filter((s) => !deleted.has(s.id))
-    for (const s of kept) if (!known.has(s.id)) upload.series.push({ ...s, date })
+    const known = new Map(theirs?.series.map((s) => [s.id, s]))
+    // Genoux ou non : le serveur fait foi, sauf pour un changement pas encore envoyé.
+    const kept = (mine?.series ?? [])
+      .filter((s) => !deleted.has(s.id))
+      .map((s) => {
+        const other = known.get(s.id)
+        return other && !dirtySeries.has(s.id) && !!other.knees !== !!s.knees ? withKnees(s, !!other.knees) : s
+      })
+    for (const s of kept) if (!known.has(s.id) || dirtySeries.has(s.id)) upload.series.push({ ...s, date })
     const ids = new Set(kept.map((s) => s.id))
     const series = [...kept, ...(theirs?.series ?? []).filter((s) => !ids.has(s.id) && !removed.has(s.id))]
     series.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
@@ -64,6 +71,11 @@ export function reconcile(data: AppData, remote: Remote, userId: string): { data
   return { data: { ...local, challenge, owner: userId }, upload }
 }
 
+const kneesIn = (data: AppData, id: string) => {
+  const series = Object.values(data.challenge?.log ?? {}).flatMap((d) => d.series).find((s) => s.id === id)
+  return series && !!series.knees
+}
+
 /**
  * Après un envoi réussi. `current` a pu changer pendant les échanges avec le serveur :
  * on ne retire que ce qui a réellement été envoyé.
@@ -74,7 +86,8 @@ export function settle(current: AppData, sent: AppData, remote: Remote, userId: 
   const dirtyModes = (current.dirtyModes ?? []).filter(
     (date) => current.challenge?.log[date]?.mode !== sent.challenge?.log[date]?.mode,
   )
+  const pending = (current.dirtySeries ?? []).filter((id) => kneesIn(current, id) !== kneesIn(sent, id))
   const challengeDirty = current.challengeDirty === true && settings(current.challenge) !== settings(sent.challenge)
-  const next: AppData = { ...merged, removed, dirtyModes, challengeDirty }
+  const next: AppData = { ...merged, removed, dirtyModes, challengeDirty, ...(current.dirtySeries && { dirtySeries: pending }) }
   return JSON.stringify(next) === JSON.stringify(current) ? current : next
 }

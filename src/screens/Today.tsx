@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import type { Badge } from '../domain/badges'
-import { backfillDate, modeOf, MODES, timeline, type Challenge } from '../domain/challenge'
+import { backfillDate, kneesOf, modeOf, MODES, timeline, type Challenge } from '../domain/challenge'
 import { formatDay, type DateKey } from '../domain/dates'
-import { addSeries, setMode, undoLast, type AppData } from '../store'
+import { addSeries, setMode, toggleKnees, undoLast, type AppData } from '../store'
+import { KneesChoice } from './KneesChoice'
 
 interface Props {
   challenge: Challenge
+  /** Les prochaines séries sont sur les genoux. */
+  knees: boolean
   today: DateKey
   hour: number
   update: (change: (d: AppData) => AppData) => void
@@ -17,7 +20,7 @@ interface Props {
   onBadges: () => void
 }
 
-export function Today({ challenge, today, hour, update, onCounter, badges, fresh, onBadge, onBadges }: Props) {
+export function Today({ challenge, knees, today, hour, update, onCounter, badges, fresh, onBadge, onBadges }: Props) {
   const [yesterdayPicked, setYesterdayPicked] = useState(false)
   const [other, setOther] = useState<string | null>(null)
 
@@ -44,7 +47,10 @@ export function Today({ challenge, today, hour, update, onCounter, badges, fresh
   const isToday = day.date === today
   const mode = modeOf(log)
 
-  const add = (reps: number) => update((d) => addSeries(d, day.date, reps))
+  const add = (reps: number) => update((d) => addSeries(d, day.date, reps, d.knees))
+  const onKnees = kneesOf(log)
+  const share = (reps: number) => Math.min(100, (reps / day.goal) * 100)
+  const classicWidth = share(day.total - onKnees)
   const undo = () => update((d) => undoLast(d, day.date))
 
   return (
@@ -68,9 +74,11 @@ export function Today({ challenge, today, hour, update, onCounter, badges, fresh
           <span className="big">{day.total}</span> <span className="goal-of">/ {day.goal}</span>
         </div>
         <div className="bar" role="progressbar" aria-label="Progression du jour" aria-valuemin={0} aria-valuemax={day.goal} aria-valuenow={Math.min(day.total, day.goal)}>
-          <div className={left > 0 ? '' : 'ok'} style={{ width: `${Math.min(100, (day.total / day.goal) * 100)}%` }} />
+          <div className={left > 0 ? '' : 'ok'} style={{ width: `${classicWidth}%` }} />
+          <div className={left > 0 ? 'knees' : 'ok knees'} style={{ width: `${Math.min(100 - classicWidth, share(onKnees))}%` }} />
         </div>
         <strong>{left > 0 ? `Encore ${left} pompes` : 'Objectif atteint. Respect.'}</strong>
+        {onKnees > 0 && <span className="muted small">{day.total - onKnees} classiques · {onKnees} sur les genoux</span>}
         {day.goal > challenge.rules.baseGoal && (
           <span className="muted small">
             {challenge.rules.baseGoal} + {day.goal - challenge.rules.baseGoal} : {day.missedBefore} jour{day.missedBefore > 1 ? 's' : ''} loupé{day.missedBefore > 1 ? 's' : ''}.
@@ -79,11 +87,21 @@ export function Today({ challenge, today, hour, update, onCounter, badges, fresh
       </section>
 
       {series.length > 0 && (
-        <div className="chips">
-          {series.map((s) => (
-            <span key={s.id}>{s.reps}</span>
-          ))}
-          <button className="text" onClick={undo}>Annuler la dernière</button>
+        <div>
+          <div className="chips">
+            {series.map((s) => (
+              <button
+                key={s.id}
+                className={s.knees ? 'knees' : undefined}
+                aria-label={s.knees ? `${s.reps} sur les genoux, passer en classiques` : `${s.reps} classiques, passer sur les genoux`}
+                onClick={() => update((d) => toggleKnees(d, day.date, s.id))}
+              >
+                {s.reps}{s.knees && ' 🦵'}
+              </button>
+            ))}
+            <button className="text" onClick={undo}>Annuler la dernière</button>
+          </div>
+          <p className="muted hint">Touche une série pour changer son type.</p>
         </div>
       )}
 
@@ -94,6 +112,8 @@ export function Today({ challenge, today, hour, update, onCounter, badges, fresh
           </button>
         ))}
       </div>
+
+      <KneesChoice knees={knees} update={update} />
 
       <div className="four">
         {[10, 15, 25].map((n) => (

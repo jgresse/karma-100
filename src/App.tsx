@@ -83,9 +83,11 @@ export function App() {
         doneToday={todayDay.total}
         goal={todayDay.goal}
         sound={data.sound}
+        knees={!!data.knees}
+        update={update}
         onSound={(sound) => update((d) => ({ ...d, sound }))}
         onDone={(reps) => {
-          update((d) => addSeries(d, toDateKey(new Date()), reps))
+          update((d) => addSeries(d, toDateKey(new Date()), reps, d.knees))
           setCounting(false)
         }}
         onClose={() => setCounting(false)}
@@ -119,6 +121,7 @@ export function App() {
         {tab === 'today' && (
           <Today
             challenge={challenge}
+            knees={!!data.knees}
             today={today}
             hour={now.getHours()}
             update={update}
