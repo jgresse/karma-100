@@ -43,6 +43,8 @@ await sql('Suppression de groupe', read('./migrations/20270101000001_delete_grou
 console.log('Base : suppression de groupe autorisée à son créateur.')
 await sql('Modification des commentaires', read('./migrations/20270101000002_edit_comment.sql'))
 console.log('Base : modification de commentaire autorisée à son auteur.')
+await sql('Pompes sur les genoux', read('./migrations/20270101000003_knees.sql'))
+console.log('Base : séries « sur les genoux » enregistrables.')
 
 const [check] = await sql(
   'Vérification',

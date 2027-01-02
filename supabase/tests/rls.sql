@@ -71,6 +71,10 @@ select join_group(:'code');
 update challenges set group_id = :'gid';
 set request.jwt.claim.sub = :'ana';
 delete from members where user_id = :'bob';
+set request.jwt.claim.sub = :'ana';
+update series set knees = true where id = 's2';
+select expect(my_data() #>> '{days,2027-01-01,series,0,knees}' = 'true', 'une série sur les genoux est transmise');
+
 set request.jwt.claim.sub = :'bob';
 select expect((select group_id is null from challenges), 'une personne retirée peut toujours synchroniser');
 select expect((select count(*) from groups) = 0 and group_board(:'gid') is null, 'retiré du groupe, Bob ne voit plus rien');
