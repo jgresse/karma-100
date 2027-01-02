@@ -6,7 +6,7 @@ import { timeline } from './domain/challenge'
 import { toDateKey } from './domain/dates'
 import { useNow } from './hooks'
 import { AuthForm } from './screens/AuthForm'
-import { Badges, Unlocked } from './screens/Badges'
+import { Badges } from './screens/Badges'
 import { Counter } from './screens/Counter'
 import { Group, JOIN_KEY } from './screens/Group'
 import { Progress } from './screens/Progress'
@@ -40,7 +40,6 @@ export function App() {
   const [counting, setCounting] = useState(false)
   const { challenge } = data
   const [showBadges, setShowBadges] = useState(false)
-  const [opened, setOpened] = useState<string | null>(null)
   const groupId = challenge?.groupId ?? cloud.groups[0]?.id
   const groupData = useGroupData(groupId, cloud.userId, today, tab)
 
@@ -97,21 +96,10 @@ export function App() {
 
   const allBadges = badges(challenge, today, groupData)
   const seen = data.badges ?? []
-  const openBadge = (id: string) => {
-    update((d) => ({ ...d, badges: [...new Set([...(d.badges ?? []), id])] }))
-    setOpened(id)
-  }
+  const markSeen = (ids: string[]) => update((d) => ({ ...d, badges: [...new Set([...(d.badges ?? []), ...ids])] }))
   const goToBadges = () => {
-    setOpened(null)
     setTab('progress')
     setShowBadges(true)
-  }
-
-  const unlocked = allBadges.find((b) => b.id === opened && b.earnedOn)
-  if (unlocked) {
-    return (
-      <Unlocked badge={unlocked} startDate={challenge.startDate} today={today} groupId={groupId} cloud={cloud} onClose={() => setOpened(null)} onAll={goToBadges} />
-    )
   }
 
   return (
@@ -127,8 +115,9 @@ export function App() {
             update={update}
             onCounter={() => setCounting(true)}
             badges={allBadges}
-            fresh={freshBadges(allBadges, today, seen)[0]}
-            onBadge={openBadge}
+            fresh={freshBadges(allBadges, today, seen)}
+            onSeen={markSeen}
+            solo={!cloud.userId || cloud.groups.length === 0}
             onBadges={goToBadges}
           />
         )}

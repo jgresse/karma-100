@@ -1,9 +1,13 @@
 import { useState } from 'react'
-import type { Badge } from '../domain/badges'
+import { highlights, type Badge } from '../domain/badges'
 import { backfillDate, kneesOf, modeOf, MODES, timeline, type Challenge } from '../domain/challenge'
-import { formatDay, type DateKey } from '../domain/dates'
-import { addSeries, setMode, toggleKnees, undoLast, type AppData } from '../store'
-import { KneesChoice } from './KneesChoice'
+import type { DateKey } from '../domain/dates'
+import { addSeries, removeSeries, setMode, toggleKnees, type AppData } from '../store'
+import { Medal } from './Badges'
+import { BadgeSheet, SeriesSheet } from './Sheets'
+import { Switch } from './Switch'
+
+const DEFAULT_REPS = 20
 
 interface Props {
   challenge: Challenge
@@ -14,15 +18,21 @@ interface Props {
   update: (change: (d: AppData) => AppData) => void
   onCounter: () => void
   badges: Badge[]
-  /** Badge tout juste débloqué, à proposer. */
-  fresh: Badge | undefined
-  onBadge: (id: string) => void
+  /** Badges tout juste débloqués, à fêter. */
+  fresh: Badge[]
+  onSeen: (ids: string[]) => void
+  /** Sans groupe pour voir mes badges. */
+  solo: boolean
   onBadges: () => void
 }
 
-export function Today({ challenge, knees, today, hour, update, onCounter, badges, fresh, onBadge, onBadges }: Props) {
+export function Today({ challenge, knees, today, hour, update, onCounter, badges, fresh, onSeen, solo, onBadges }: Props) {
   const [yesterdayPicked, setYesterdayPicked] = useState(false)
-  const [other, setOther] = useState<string | null>(null)
+  /** Nombre choisi au curseur ou saisi ; sinon celui de la dernière série. */
+  const [picked, setPicked] = useState<number | null>(null)
+  const [typing, setTyping] = useState<string | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [reviewing, setReviewing] = useState(false)
 
   const days = timeline(challenge, today)
   const yesterday = backfillDate(challenge, today, hour)
@@ -46,111 +56,132 @@ export function Today({ challenge, knees, today, hour, update, onCounter, badges
   const left = day.goal - day.total
   const isToday = day.date === today
   const mode = modeOf(log)
+  const otherMode = mode === 's' ? 'd' : 's'
 
-  const add = (reps: number) => update((d) => addSeries(d, day.date, reps, d.knees))
+  const last = series.at(-1) ?? days.map((d) => challenge.log[d.date]?.series.at(-1)).filter(Boolean).at(-1)
+  const reps = picked ?? last?.reps ?? DEFAULT_REPS
   const onKnees = kneesOf(log)
-  const share = (reps: number) => Math.min(100, (reps / day.goal) * 100)
-  const classicWidth = share(day.total - onKnees)
-  const undo = () => update((d) => undoLast(d, day.date))
+  const ghost = Math.max(0, Math.min(reps, left))
+  const scale = Math.max(day.goal, day.total)
+  const dayBadges = highlights(badges.filter((b) => b.earnedOn === day.date))
+  const party = reviewing ? dayBadges : editing ? [] : fresh
+
+  const add = () => {
+    update((d) => addSeries(d, day.date, reps, d.knees))
+    setPicked(null)
+  }
+  const type = (value: string) => {
+    setTyping(value)
+    const n = Number(value)
+    if (Number.isInteger(n) && n >= 1 && n <= 1000) setPicked(n)
+  }
+  const closeParty = () => {
+    onSeen(party.map((b) => b.id))
+    setReviewing(false)
+  }
 
   return (
-    <div className="screen">
-      <header className="title-row">
+    <div className="screen today">
+      <header className="today-head">
         <h1>
           JOUR {day.number} <span className="muted">/ {challenge.rules.days}</span>
         </h1>
-        <span className="muted small">{formatDay(day.date)}</span>
+        <button className="tag-button" aria-label={`${MODES[mode].label}, passer à ${MODES[otherMode].label}`} onClick={() => update((d) => setMode(d, day.date, otherMode))}>
+          <span aria-hidden="true">{MODES[mode].emoji} </span>{MODES[mode].label}
+        </button>
       </header>
 
       {yesterdayDay && todayDay && (yesterdayPicked || yesterdayDay.status !== 'done') && (
         <div className="segmented">
-          <button aria-pressed={!yesterdayPicked} onClick={() => setYesterdayPicked(false)}>Aujourd'hui</button>
-          <button aria-pressed={yesterdayPicked} onClick={() => setYesterdayPicked(true)}>Hier, jusqu'à midi</button>
+          <button aria-pressed={!yesterdayPicked} onClick={() => { setYesterdayPicked(false); setPicked(null) }}>Aujourd'hui</button>
+          <button aria-pressed={yesterdayPicked} onClick={() => { setYesterdayPicked(true); setPicked(null) }}>Hier, jusqu'à midi</button>
         </div>
       )}
 
-      <section className="card goal">
+      <div className="progress-zone">
         <div>
-          <span className="big">{day.total}</span> <span className="goal-of">/ {day.goal}</span>
-        </div>
-        <div className="bar" role="progressbar" aria-label="Progression du jour" aria-valuemin={0} aria-valuemax={day.goal} aria-valuenow={Math.min(day.total, day.goal)}>
-          <div className={left > 0 ? '' : 'ok'} style={{ width: `${classicWidth}%` }} />
-          <div className={left > 0 ? 'knees' : 'ok knees'} style={{ width: `${Math.min(100 - classicWidth, share(onKnees))}%` }} />
-        </div>
-        <strong>{left > 0 ? `Encore ${left} pompes` : 'Objectif atteint. Respect.'}</strong>
-        {onKnees > 0 && <span className="muted small">{day.total - onKnees} classiques · {onKnees} sur les genoux</span>}
-        {day.goal > challenge.rules.baseGoal && (
-          <span className="muted small">
-            {challenge.rules.baseGoal} + {day.goal - challenge.rules.baseGoal} : {day.missedBefore} jour{day.missedBefore > 1 ? 's' : ''} loupé{day.missedBefore > 1 ? 's' : ''}.
-          </span>
-        )}
-      </section>
-
-      {series.length > 0 && (
-        <div>
-          <div className="chips">
-            {series.map((s) => (
-              <button
-                key={s.id}
-                className={s.knees ? 'knees' : undefined}
-                aria-label={s.knees ? `${s.reps} sur les genoux, passer en classiques` : `${s.reps} classiques, passer sur les genoux`}
-                onClick={() => update((d) => toggleKnees(d, day.date, s.id))}
-              >
-                {s.reps}{s.knees && ' 🦵'}
-              </button>
-            ))}
-            <button className="text" onClick={undo}>Annuler la dernière</button>
+          <div>
+            <span className="big">{day.total}</span> <span className="goal-of">/ {day.goal}</span>
           </div>
-          <p className="muted hint">Touche une série pour changer son type.</p>
+          <p className="status">{left > 0 ? `Encore ${left}` : 'Objectif atteint. Respect.'}</p>
+          {day.goal > challenge.rules.baseGoal && (
+            <p className="muted small">
+              {challenge.rules.baseGoal} + {day.goal - challenge.rules.baseGoal} : {day.missedBefore} jour{day.missedBefore > 1 ? 's' : ''} loupé{day.missedBefore > 1 ? 's' : ''}.
+            </p>
+          )}
         </div>
-      )}
 
-      <div className="segmented" role="group" aria-label="Comment tu les fais">
-        {(['s', 'd'] as const).map((m) => (
-          <button key={m} aria-pressed={mode === m} onClick={() => update((d) => setMode(d, day.date, m))}>
-            <span aria-hidden="true">{MODES[m].emoji} </span>{MODES[m].label}
-          </button>
-        ))}
-      </div>
-
-      <KneesChoice knees={knees} update={update} />
-
-      <div className="four">
-        {[10, 15, 25].map((n) => (
-          <button key={n} className="add" onClick={() => add(n)}>+{n}</button>
-        ))}
-        <button className="add" aria-expanded={other !== null} onClick={() => setOther(other === null ? '' : null)}>Autre</button>
-      </div>
-      {other !== null && (
-        <form
-          className="inline"
-          onSubmit={(e) => {
-            e.preventDefault()
-            add(Number(other))
-            setOther(null)
-          }}
+        {/* La barre est faite des séries du jour ; en pointillé, ce que la prochaine ajoutera. */}
+        <button
+          className="stack"
+          disabled={!series.length}
+          aria-label={series.length ? `Modifier mes séries : ${series.map((s) => `${s.reps}${s.knees ? ' sur les genoux' : ''}`).join(', ')}` : "Aucune série pour l'instant"}
+          onClick={() => setEditing(true)}
         >
-          <input type="number" inputMode="numeric" min={1} max={1000} required autoFocus aria-label="Nombre de pompes" placeholder="Pompes" value={other} onChange={(e) => setOther(e.target.value)} />
-          <button className="light">Ajouter</button>
-        </form>
-      )}
-
-      {isToday && left > 0 && day.missedBefore > 0 && !badges.find((b) => b.id === 'phenix')?.earnedOn && (
-        <button className="teaser" onClick={onBadges}>
-          <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true">
-            <path d="M32 3 58 18v28L32 61 6 46V18z" fill="none" stroke="#ff6a2b" strokeWidth="4" strokeLinejoin="round" />
-          </svg>
-          <span>
-            <strong>Badge Phénix</strong>
-            <span className="muted">Finis tes {day.goal} aujourd'hui</span>
+          <span className="stack-bar">
+            {series.map((s) => (
+              <span key={s.id} className={s.knees ? 'part knees' : 'part'} style={{ flexGrow: s.reps }}>
+                {s.reps / scale >= 0.07 && s.reps}
+                {s.knees && s.reps / scale >= 0.18 && ' 🦵'}
+              </span>
+            ))}
+            {ghost > 0 && <span className={knees ? 'ghost knees' : 'ghost'} style={{ flexGrow: ghost }}>+{reps}</span>}
+            <span style={{ flexGrow: Math.max(0, left - ghost) }} />
+          </span>
+          <span className="stack-caption">
+            <span className="muted">
+              {!series.length ? "Aucune série pour l'instant" : onKnees ? `${day.total - onKnees} classiques, ${onKnees} sur les genoux` : `${day.total} classiques`}
+            </span>
+            {series.length > 0 && <span className="underlined">Modifier</span>}
           </span>
         </button>
-      )}
-      {fresh && (
-        <button className="reached" onClick={() => onBadge(fresh.id)}>Badge {fresh.name} débloqué : voir</button>
-      )}
 
-      {isToday && <button className="primary" onClick={onCounter}>COMPTEUR AU NEZ</button>}
+        {dayBadges.length > 0 && (
+          <button className="day-row" onClick={() => setReviewing(true)}>
+            {dayBadges.slice(0, 3).map((b) => (
+              <Medal key={b.id} badge={b} size={34} />
+            ))}
+            <span>
+              {dayBadges.length} badge{dayBadges.length > 1 ? 's' : ''} {isToday ? "aujourd'hui" : 'hier'}
+            </span>
+            <span className="underlined">Voir</span>
+          </button>
+        )}
+      </div>
+
+      <section className="pad">
+        <div className="pad-row">
+          {typing === null ? (
+            <button className="amount" aria-label={`${reps} pompes, saisir un nombre exact`} onClick={() => setTyping(String(reps))}>
+              <b>{reps}</b> pompes
+            </button>
+          ) : (
+            <form className="amount" onSubmit={(e) => { e.preventDefault(); setTyping(null) }}>
+              <input type="number" inputMode="numeric" min={1} max={1000} autoFocus aria-label="Nombre exact de pompes" value={typing} onFocus={(e) => e.target.select()} onChange={(e) => type(e.target.value)} onBlur={() => setTyping(null)} /> pompes
+            </form>
+          )}
+          <Switch label="Genoux 🦵" checked={knees} onChange={() => update((d) => ({ ...d, knees: !d.knees }))} />
+        </div>
+        <input className="slider" type="range" min={5} max={100} step={5} value={reps} aria-label="Nombre de pompes, de 5 en 5" onChange={(e) => setPicked(Number(e.target.value))} />
+        <button className="primary" onClick={add}>
+          Ajouter {reps} pompe{reps > 1 ? 's' : ''}
+        </button>
+      </section>
+
+      {isToday && <button className="launch" onClick={onCounter}>Lancer une série</button>}
+
+      {editing && series.length > 0 && (
+        <SeriesSheet
+          series={series}
+          onToggle={(id) => update((d) => toggleKnees(d, day.date, id))}
+          onRemove={(id) => {
+            if (series.length === 1) setEditing(false)
+            update((d) => removeSeries(d, day.date, id))
+          }}
+          onClose={() => setEditing(false)}
+        />
+      )}
+      {party.length > 0 && <BadgeSheet badges={party} solo={solo} onClose={closeParty} onAll={() => { closeParty(); onBadges() }} />}
     </div>
   )
 }

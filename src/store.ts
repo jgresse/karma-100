@@ -105,11 +105,10 @@ export function addSeries(data: AppData, date: DateKey, reps: number, knees = fa
   }))
 }
 
-export function undoLast(data: AppData, date: DateKey): AppData {
-  const last = data.challenge?.log[date]?.series.at(-1)
-  if (!last) return data
-  const next = editDay(data, date, (log) => ({ ...log, series: log.series.slice(0, -1) }))
-  return { ...next, removed: [...(data.removed ?? []), last.id] }
+export function removeSeries(data: AppData, date: DateKey, id: string): AppData {
+  if (!data.challenge?.log[date]?.series.some((s) => s.id === id)) return data
+  const next = editDay(data, date, (log) => ({ ...log, series: log.series.filter((s) => s.id !== id) }))
+  return { ...next, removed: [...(data.removed ?? []), id] }
 }
 
 /** Passe une série déjà saisie des classiques aux genoux, ou l'inverse. */

@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Cloud } from '../cloud/useCloud'
 import { SECTIONS, type Badge } from '../domain/badges'
-import { dayNumber } from '../domain/challenge'
 import { formatDay, type DateKey } from '../domain/dates'
 
 const HEXAGON = 'M32 3 58 18v28L32 61 6 46V18z'
@@ -18,9 +16,8 @@ export function Medal({ badge, size = 46 }: { badge: Badge; size?: number }) {
 
 export function Badges({ all, onBack }: { all: Badge[]; onBack: () => void }) {
   const got = all.filter((b) => b.earnedOn)
-  const latest = got.reduce<Badge | undefined>((best, b) => (!best || b.earnedOn! > best.earnedOn! ? b : best), undefined)
-  const [picked, setPicked] = useState<string | null>(null)
-  const shown = all.find((b) => b.id === picked) ?? latest ?? all[0]!
+  const [opened, setOpened] = useState<string | null>(null)
+  const shown = all.find((b) => b.id === opened)
 
   return (
     <div className="screen badges">
@@ -29,19 +26,12 @@ export function Badges({ all, onBack }: { all: Badge[]; onBack: () => void }) {
         <h1>BADGES</h1>
         <span className="muted small">{got.length} sur {all.length}</span>
       </header>
-      <div className="badge-info" role="status">
-        <strong>{shown.name}</strong>
-        <span>
-          {shown.rule}
-          {shown.earnedOn && ` Obtenu ${formatDay(shown.earnedOn)}`}
-        </span>
-      </div>
       {SECTIONS.map((section) => (
         <section key={section.id}>
           <h2 className="label">{section.label}</h2>
           <div className="medals">
             {all.filter((b) => b.section === section.id).map((b) => (
-              <button key={b.id} aria-pressed={b === shown} aria-label={`${b.name}, ${b.earnedOn ? 'obtenu' : 'pas encore obtenu'}`} onClick={() => setPicked(b.id)}>
+              <button key={b.id} aria-haspopup="dialog" aria-label={`${b.name}, ${b.earnedOn ? 'obtenu' : 'pas encore obtenu'}`} onClick={() => setOpened(b.id)}>
                 <Medal badge={b} />
                 <strong>{b.name}</strong>
                 <span className={b.earnedOn ? 'success' : 'muted'}>{b.earnedOn ? 'Obtenu' : b.progress}</span>
@@ -50,11 +40,20 @@ export function Badges({ all, onBack }: { all: Badge[]; onBack: () => void }) {
           </div>
         </section>
       ))}
+      {shown && <SharedBadge badge={shown} owner={null} date={shown.earnedOn} onClose={() => setOpened(null)} />}
     </div>
   )
 }
 
-function BigMedal({ badge }: { badge: Badge }) {
+function BigMedal({ badge, locked }: { badge: Badge; locked?: boolean }) {
+  if (locked) {
+    return (
+      <svg viewBox="0 0 300 300" role="img" aria-label={`Badge ${badge.name}, pas encore obtenu`}>
+        <path d="M150 52 235 101v98L150 248 65 199v-98z" fill="none" stroke="#6b7079" strokeWidth="6" strokeDasharray="18 14" strokeLinejoin="round" />
+        <text x="150" y="176" textAnchor="middle" fill="#c9ccd1" fontFamily="'Barlow Condensed', sans-serif" fontSize="72" fontWeight="800">{badge.mark}</text>
+      </svg>
+    )
+  }
   return (
     <svg className="pop" viewBox="0 0 300 300" role="img" aria-label={`Badge ${badge.name}`}>
       <g stroke="#ff6a2b" strokeWidth="6" strokeLinecap="round" opacity="0.35">
@@ -77,11 +76,12 @@ interface SharedProps {
   badge: Badge
   /** Prénom de la personne qui l'a annoncé, ou rien si c'est moi. */
   owner: string | null
-  date: DateKey
+  /** Jour du déblocage, ou rien s'il reste à obtenir. */
+  date: DateKey | null
   onClose: () => void
 }
 
-/** La fiche d'un badge annoncé dans le groupe, par-dessus la page. */
+/** La fiche d'un badge, par-dessus la page. */
 export function SharedBadge({ badge, owner, date, onClose }: SharedProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -91,65 +91,20 @@ export function SharedBadge({ badge, owner, date, onClose }: SharedProps) {
   return (
     <dialog ref={dialog} className="unlocked shared-badge" aria-label={`Badge ${badge.name}`} onClose={onClose}>
       <button className="text back" onClick={onClose}>Fermer</button>
-      <div className="eyebrow">{owner ? `BADGE · ${owner.toUpperCase()}` : 'TON BADGE'}</div>
-      <BigMedal badge={badge} />
+      <div className="eyebrow">{owner ? `BADGE · ${owner.toUpperCase()}` : date ? 'TON BADGE' : 'À DÉBLOQUER'}</div>
+      <BigMedal badge={badge} locked={!date} />
       <h1>{badge.name.toUpperCase()}</h1>
       <p className="soft">{badge.rule}</p>
-      <div className="muted small">Débloqué {formatDay(date)}</div>
+      {date ? (
+        <div className="muted small">Débloqué {formatDay(date)}</div>
+      ) : (
+        <div className="muted small">{badge.progress === 'à débloquer' ? 'Pas encore obtenu' : `Où tu en es : ${badge.progress}`}</div>
+      )}
       {owner && (
         <p className={badge.earnedOn ? 'success' : 'muted small'}>
           {badge.earnedOn ? 'Tu l’as aussi ✓' : `Pas encore pour toi : ${badge.progress}`}
         </p>
       )}
     </dialog>
-  )
-}
-
-interface UnlockedProps {
-  badge: Badge
-  startDate: DateKey
-  today: DateKey
-  /** Groupe qui voit le badge, s'il y en a un. */
-  groupId: string | null | undefined
-  cloud: Cloud
-  onClose: () => void
-  onAll: () => void
-}
-
-export function Unlocked({ badge, startDate, today, groupId, cloud, onClose, onAll }: UnlockedProps) {
-  const [shared, setShared] = useState('')
-  const group = cloud.userId ? (cloud.groups.find((g) => g.id === groupId) ?? cloud.groups[0]) : undefined
-  const date = badge.earnedOn ?? today
-
-  const share = async () => {
-    const text = `🏅 Badge ${badge.name} débloqué sur Karma 100 !`
-    try {
-      if (navigator.share) await navigator.share({ text })
-      else {
-        await navigator.clipboard.writeText(text)
-        setShared('Copié ✓')
-      }
-    } catch {
-      // Partage annulé.
-    }
-  }
-
-  return (
-    <div className="screen unlocked">
-      <button className="text back" onClick={onClose}>Fermer</button>
-      <div className="eyebrow">BADGE DÉBLOQUÉ</div>
-      <div className="spacer center-box">
-        <BigMedal badge={badge} />
-      </div>
-      <h1>{badge.name.toUpperCase()}</h1>
-      <p className="soft">{badge.story}</p>
-      <div className="muted small">Jour {dayNumber(startDate, date)} · {formatDay(date)}</div>
-      {group ? (
-        <p className="success">Visible par {group.name} sur la page Groupe ✓</p>
-      ) : (
-        <button className="share" onClick={share}>{shared || 'Partager'}</button>
-      )}
-      <button className="link" onClick={onAll}>Voir tous mes badges</button>
-    </div>
   )
 }

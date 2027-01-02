@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useWakeLock } from '../hooks'
 import type { AppData } from '../store'
-import { KneesChoice } from './KneesChoice'
+import { Switch } from './Switch'
 
 /** Deux contacts plus rapprochés que ça (nez puis menton) ne font qu'une pompe. */
 const MIN_REP_MS = 600
@@ -47,12 +47,10 @@ export function Counter({ doneToday, goal, sound, knees, update, onSound, onDone
 
   return (
     <div className="screen counter">
-      <header className="title-row">
-        <button className="text" onClick={() => (count === 0 || confirm(`Abandonner ces ${count} pompes ?`)) && onClose()}>Fermer</button>
-        <button className="text" aria-pressed={sound} onClick={() => onSound(!sound)}>{sound ? 'Bip activé' : 'Bip coupé'}</button>
+      <header className="today-head">
+        <h1>Série en cours</h1>
+        <button className="text" onClick={() => (count === 0 || confirm(`Abandonner ces ${count} pompes ?`)) && onClose()}>Abandonner</button>
       </header>
-
-      <KneesChoice knees={knees} update={update} />
 
       <button
         className="tap"
@@ -63,18 +61,21 @@ export function Counter({ doneToday, goal, sound, knees, update, onSound, onDone
         }}
       >
         <span className="count">{count}</span>
-        <strong>Touche avec le nez</strong>
-        <span className="muted small">{knees ? 'Série sur les genoux 🦵' : 'Téléphone au sol, sous le visage'}</span>
+        <strong>Touche l'écran avec le nez</strong>
+        <span className="muted small">
+          Total du jour : {doneToday + count} / {goal}
+        </span>
       </button>
 
-      <p className="muted center">
-        Total du jour : <strong>{doneToday + count} / {goal}</strong>
-      </p>
-      <div className="inline">
+      <div className="pad-row">
         <button className="add minus" aria-label="Retirer une pompe" onClick={() => setCount((c) => Math.max(0, c - 1))}>−1</button>
-        <button className="primary" disabled={count === 0} onClick={() => onDone(count)}>TERMINER LA SÉRIE</button>
+        <button className="text" aria-pressed={sound} onClick={() => onSound(!sound)}>{sound ? 'Bip activé' : 'Bip coupé'}</button>
+        <Switch label="Genoux 🦵" checked={knees} onChange={() => update((d) => ({ ...d, knees: !d.knees }))} />
       </div>
-      <p className="muted small center">{awake ? "L'écran reste allumé pendant la série." : "Attention : l'écran peut se mettre en veille."}</p>
+      <button className="primary" disabled={count === 0} onClick={() => onDone(count)}>
+        Enregistrer {count} pompe{count > 1 ? 's' : ''}
+      </button>
+      {!awake && <p className="muted small center">Attention : l'écran peut se mettre en veille.</p>}
     </div>
   )
 }
